@@ -19,9 +19,9 @@ function initializeMilestones(characterId,planId){var c=AION_STATE.data.characte
   var p=planId?planById(planId):activePlan('character',c.id);if(p&&(!editable(p)||p.scope!=='character'||p.characterId!==c.id))throw Error('Escolha um plano editável deste personagem.');
   if(!p){p=createPlan('Progressão escalonada — '+c.name,'Metas internas editáveis.','character',c.id);if(!activePlan('character',c.id))setPlanStatus(p,'active')}
   p.milestoneTrack={version:1,createdAt:new Date().toISOString()};
-  var main=c.type==='main',levels=main?[2100,2200,2500,2600,2700,2800,3000]:[1900,1900,2100,2200,2500,2600,2700],cps=[110000,120000,150000,160000,170000,180000,200000];
+  var main=c.type==='main',levels=main?[2100,2200,2500,2600,2700,2800,3000]:[1900,1900,2100,2200,2500,2600,2700];
   if(c.name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()==='masterfuria')p.stages.push(makeMilestone('Preparação individual — 1600',1600,null));
-  levels.forEach(function(il,i){p.stages.push(makeMilestone('Etapa '+(i+1),il,main?cps[i]:null))});renumber(p.stages);return p;
+  levels.forEach(function(il,i){p.stages.push(makeMilestone('Etapa '+(i+1),il,main?cpProgressionBand(il).minimum:null))});renumber(p.stages);return p;
 }
 function confirmMilestone(planId,stageId){var p=planById(planId),s=p&&p.stages.find(function(s){return s.id===stageId});if(!editable(p)||!s||!isMilestone(s)||s.milestone.confirmedAt||milestoneBlocked(p,s))throw Error('Marco indisponível.');if(!s.objectives.some(function(o){return o.required!==false})||s.objectives.some(function(o){return o.required!==false&&!objectiveReached(p,o)}))throw Error('Finalize todos os requisitos obrigatórios.');var now=new Date().toISOString();s.milestone.confirmedAt=now;s.milestone.events.push({action:'confirmed',at:now});}
 function reopenMilestone(planId,stageId){var p=planById(planId),s=p&&p.stages.find(function(s){return s.id===stageId});if(!p||!editable(p)||!s||!isMilestone(s)||!s.milestone.confirmedAt)throw Error('Marco indisponível.');s.milestone.confirmedAt=null;s.milestone.events.push({action:'reopened',at:new Date().toISOString()});}

@@ -68,7 +68,8 @@ function setupCatalogFilters(root,characters){
 }
 function configureRoutineCatalog(root, characterId){
   var scope=characterId?'character':'account';
-  root.querySelector('h2').textContent=routineAddLabel();
+  const owner=AION_STATE.data.characters.find(c=>c.id===characterId);
+  root.querySelector('h2').textContent='Adicionar a '+(owner?owner.name:'conta compartilhada');
   root.querySelector('.catalog-bulk').hidden=true;
   root.querySelectorAll('.catalog-item').forEach(function(row){
     row.querySelector('.catalog-scope').value=scope;
@@ -81,11 +82,18 @@ function configureRoutineCatalog(root, characterId){
   });
 }
 
+function activityRoutineKey(activity) {
+  const identity = activity.catalogId || activity.routineGroup || activity.id;
+  return JSON.stringify([activity.catalogId ? 'catalog' : 'custom', identity, activity.name]);
+}
+function sameRoutine(a, b) {
+  if (a.catalogId || b.catalogId) return a.catalogId === b.catalogId;
+  return (a.routineGroup || a.id) === (b.routineGroup || b.id);
+}
 function openRoutineLinks(activity){
   var data=AION_STATE.data,region=document.getElementById('activity-dialog');
   function related(item){
-    return activity.catalogId?item.catalogId===activity.catalogId:
-      item.id===activity.id||activity.routineGroup&&item.routineGroup===activity.routineGroup;
+    return sameRoutine(activity,item);
   }
   var owners=[{id:null,name:'Conta compartilhada'}].concat(routineOwners().filter(function(owner){return !owner.removed||data.activities.some(function(item){return related(item)&&item.characterId===owner.id})}));
   var existing=data.activities.filter(related);
@@ -111,11 +119,10 @@ function openRoutineLinks(activity){
       changes().forEach(function(input){
         var owner=owners[input.value],scope=owner.id?'character':'account';
         if(input.checked){
-          if(activity.catalogId)addCatalogSelection([{modelId:activity.catalogId,scope:scope,characterId:owner.id}],activity.active);
-          else{
-            var copy=saveActivity(Object.assign({},activity,{scope:scope,characterId:owner.id}));
-            copy.routineGroup=group;copy.active=activity.active;
-          }
+          var copy=saveActivity(Object.assign({},activity,{scope:scope,characterId:owner.id}));
+          if(activity.catalogId)copy.catalogId=activity.catalogId;
+          else copy.routineGroup=group;
+          copy.active=activity.active;
         }else data.activities=data.activities.filter(function(item){return !(related(item)&&item.characterId===owner.id)});
         renumber(data.activities);
       });

@@ -32,24 +32,31 @@ function compareCombatPower(c,assessment){
 }
 function cpPersonalTarget(c){var p=activePlan('character',c.id),s=p&&(p.milestoneTrack?currentMilestone(p):p.stages.find(function(s){return s.objectives.some(function(o){return !o.done})})),o=s&&s.objectives.find(function(o){return o.kind==='combatPower'});return {plan:p,stage:s,objective:o||null,target:o?o.target:s&&s.personalCombatPowerTarget!==undefined?s.personalCombatPowerTarget:null,difference:c.combatPower!=null&&(o||s&&s.personalCombatPowerTarget!==undefined)?combatPowerDifference(o?o.target:s.personalCombatPowerTarget,c.combatPower):null}}
 function cpHistory(c,key){return (c.progressHistory||[]).filter(function(h){return !!h.changes[key]}).map(function(h,i){return {at:h.recordedAt,time:Date.parse(h.recordedAt),value:h.changes[key].to,source:h.source,order:i}}).sort(function(a,b){return a.time-b.time||a.order-b.order})}
-// Exact decimal multiplication determines the first hundredth strictly above
-// the configured upper bound, without rounding a boundary into the next cent.
-function cpFirstHundredthAbove(median,ratio){
-  var a=cpDecimalParts(median),b=cpDecimalParts(ratio),product=a.coefficient*b.coefficient,exponent=a.exponent+b.exponent+2;
-  var cents=(exponent>=0?product*10n**BigInt(exponent):product/(10n**BigInt(-exponent)))+1n;
-  if(cents>BigInt(Number.MAX_SAFE_INTEGER))return null;
-  var target=Number(cents)/100;return isValidCombatPower(target)?target:null;
-}
 function cpDecimalParts(value){var text=String(value).toLowerCase().split('e'),digits=text[0].split('.');return {coefficient:BigInt(digits.join('')),exponent:Number(text[1]||0)-(digits[1]||'').length}}
 function cpCompareToReference(value,median,ratio){
   var cp=cpDecimalParts(value),m=cpDecimalParts(median),r=cpDecimalParts(ratio),product=m.coefficient*r.coefficient,exponent=m.exponent+r.exponent,common=Math.min(cp.exponent,exponent);
   var left=cp.coefficient*10n**BigInt(cp.exponent-common),right=product*10n**BigInt(exponent-common);
   return left<right?-1:left>right?1:0;
 }
+// Subtract in decimal units to avoid displaying floating-point noise near a threshold.
+function cpProgressionGap(target,current){
+  if(current>=target)return 0;
+  var parts=cpDecimalParts(current);
+  if(parts.exponent>=0)return target-current;
+  var units=BigInt(target)*10n**BigInt(-parts.exponent)-parts.coefficient;
+  return Number(String(units)+'e'+parts.exponent);
+}
 function cpDesiredTarget(c){
-  var assessment=AION_STATE.data.cpAssessment,comparison=compareCombatPower(c,assessment),reference=comparison.reference;
-  var target=reference?cpFirstHundredthAbove(reference.medianCP,assessment.settings.upperRatio):null;
-  return {target:target,difference:target!==null&&c.combatPower!=null?combatPowerDifference(target,c.combatPower):null,reference:reference,provisional:comparison.provisional,upperRatio:assessment.settings.upperRatio};
+  var band=cpProgressionBand(c.ilevel),cp=c.combatPower;
+  var result={reference:band,target:band?band.ideal:null,minimumGap:null,difference:null,
+    status:'unknown',label:band?'CP não informado':'Referência indisponível'};
+  if(!band||cp==null)return result;
+  result.minimumGap=cpProgressionGap(band.minimum,cp);
+  result.difference=cpProgressionGap(band.ideal,cp);
+  if(cp<band.minimum){result.status='below';result.label='Abaixo do recomendado'}
+  else if(cp<band.ideal){result.status='adequate';result.label='Adequado'}
+  else{result.status='ideal';result.label='Ideal'}
+  return result;
 }
 function saveCPPersonalTarget(planId,stageId,value,required){
   var p=planById(planId),s=p&&p.stages.find(function(s){return s.id===stageId});

@@ -7,7 +7,7 @@
 
 - [Programação comunitária Global LA / Triniel](EVENTOS-GLOBAL-LA.md): horários, fontes, grupos provisórios, migração e pendências.
 - [Poder de Combate decimal](CP-DECIMAL.md): entrada com vírgula/ponto, armazenamento, apresentação e compatibilidade.
-- [Referências comunitárias de CP](CP-COMUNITARIO.md): oito faixas preliminares, classificação, amostras e limitações de origem.
+- [Referências comunitárias de CP](CP-COMUNITARIO.md): 12 faixas de progressão, classificação e amostras históricas.
 
 ## Relatórios de implementação
 

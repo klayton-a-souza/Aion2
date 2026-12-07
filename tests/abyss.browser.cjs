@@ -20,6 +20,7 @@ const {chromium} = require('playwright');
       navigateTo('activities');
       renderActivities();
     });
+    await page.locator('#activity-mode-manage').click();
     await page.locator('#activity-character').selectOption('main');
     await page.getByRole('button',{name:'Adicionar a Principal',exact:true}).click();
     assert.equal(await page.locator('[data-model=stigma-shards]').count(),0);

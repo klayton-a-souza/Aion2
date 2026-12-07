@@ -26,7 +26,7 @@ runArchitectureScript(`c.combatPower=98077;c.progressHistory=[
 {recordedAt:'2026-10-02T10:00:00Z',source:'manual-edit',changes:{combatPower:{from:95000,to:null}}},
 {recordedAt:'2026-10-03T10:00:00Z',source:'manual-edit',changes:{combatPower:{from:null,to:98077}}}];`,ctx);
 let chart=ctx.cpChartHtml(ctx.c,'combatPower','CP');assert.equal((chart.match(/<circle /g)||[]).length,2);assert(!chart.includes('<polyline'));assert.equal(ctx.cpHistory(ctx.c,'ilevel').length,1);assert(!chart.includes('NaN'));
-runArchitectureScript(`var plan=initializeMilestones(c.id),s=currentMilestone(plan);`,ctx);assert.equal(ctx.cpPersonalTarget(ctx.c).difference,11923);
+runArchitectureScript(`c.combatPower=98.3;var plan=initializeMilestones(c.id),s=currentMilestone(plan);`,ctx);assert.equal(ctx.cpPersonalTarget(ctx.c).difference,11.7);
 const cpBefore=JSON.stringify({cp:ctx.c.combatPower,goal:ctx.cpPersonalTarget(ctx.c).target,history:ctx.c.progressHistory});
 for(const role of ['damage','tank','healer'])ctx.saveCPObservation(ctx.c.id,{role,dps:role==='damage'?12345.6:null,content:'SINTÉTICO',survival:'Teste',aggro:'Teste',healing:'Teste',notes:'<script>alert(1)</script>'});
 assert.equal(JSON.stringify({cp:ctx.c.combatPower,goal:ctx.cpPersonalTarget(ctx.c).target,history:ctx.c.progressHistory}),cpBefore);assert(!ctx.cpNotesHtml(ctx.c).includes('<script>'));

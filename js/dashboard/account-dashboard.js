@@ -1,11 +1,11 @@
 // Overview uses character attributes and automatic CP targets; legacy plans remain in backups.
-function accountCharacterProgress(c){var goal=cpDesiredTarget(c);return {character:c,ilevel:null,combatPower:goal.target===null?null:{target:goal.target}}}
+function accountCharacterProgress(c){var goal=cpDesiredTarget(c);return {character:c,goal:goal,ilevel:null,combatPower:goal.target===null?null:{target:goal.target}}}
 function accountNumber(value){return formatCombatPower(value)}
 function accountMetric(v,key,label){var actual=v.character[key],objective=v[key],target=objective?objective.target:null,percent=actual!=null&&target!=null?Math.max(0,Math.min(actual<target?99:100,target===0?100:Math.round(actual/target*100))):null;
-  return '<div class="account-metric" data-account-metric="'+key+'"><div class="account-metric-label"><span>'+label+'</span><span>'+(target===null?(key==='ilevel'?'Atributo atual':'Referência indisponível'):'Meta '+accountNumber(target))+'</span></div><strong>'+accountNumber(actual)+'</strong>'+(percent===null?'<p class="account-no-target">'+(actual==null?'Preencha em Personagens.':'Acompanhe a evolução em Personagens.')+'</p>':'<div class="account-meter" role="progressbar" aria-label="'+esc(label+' de '+v.character.name+' em relação à meta')+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+percent+'" aria-valuetext="'+esc(accountNumber(actual)+' de '+accountNumber(target))+'"><span style="width:'+percent+'%"></span></div><small>'+percent+'% da meta'+(actual>=target?' · Valor atingido':'')+'</small>')+'</div>';
+  return '<div class="account-metric" data-account-metric="'+key+'"><div class="account-metric-label"><span>'+label+'</span><span>'+(target===null?(key==='ilevel'?'Atributo atual':'Referência indisponível'):'Ideal '+accountNumber(target))+'</span></div><strong>'+accountNumber(actual)+'</strong>'+(percent===null?'<p class="account-no-target">'+(actual==null?'Preencha em Personagens.':'Acompanhe a evolução em Personagens.')+'</p>':'<div class="account-meter" role="progressbar" aria-label="'+esc(label+' de '+v.character.name+' em relação à meta')+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+percent+'" aria-valuetext="'+esc(accountNumber(actual)+' de '+accountNumber(target))+'"><span style="width:'+percent+'%"></span></div><small>'+percent+'% da meta'+(actual>=target?' · Valor atingido':'')+'</small>')+'</div>';
 }
 
-function accountCharacterCard(v){var c=v.character,comparison=compareCombatPower(c,AION_STATE.data.cpAssessment);return '<article class="account-character '+(c.type==='main'?'account-main':'account-alt')+'" data-account-character="'+esc(c.id)+'"><header><div><p class="eyebrow">'+(c.type==='main'?'PERSONAGEM PRINCIPAL':'PERSONAGEM ALTERNATIVO')+'</p><h3>'+esc(c.name)+'</h3><p class="account-class">'+esc(c.className)+'</p></div><span class="account-state">'+esc(comparison.label)+'</span></header><div class="account-metrics">'+accountMetric(v,'ilevel','iLvl')+accountMetric(v,'combatPower','Poder de Combate')+'</div><p class="account-cp-note">Meta de CP automática conforme a referência da faixa de iLvl. Consulte os critérios na análise.</p><footer><a class="button button-ghost" href="#characters" data-account-detail="'+esc(c.id)+'">Analisar personagem<span class="visually-hidden"> '+esc(c.name)+'</span></a></footer></article>'}
+function accountCharacterCard(v){var c=v.character,comparison=v.goal;return '<article data-cp-status="'+comparison.status+'" class="account-character '+(c.type==='main'?'account-main':'account-alt')+'" data-account-character="'+esc(c.id)+'"><header><div><p class="eyebrow">'+(c.type==='main'?'PERSONAGEM PRINCIPAL':'PERSONAGEM ALTERNATIVO')+'</p><h3>'+esc(c.name)+'</h3><p class="account-class">'+esc(c.className)+'</p></div><span class="account-state">'+esc(comparison.label)+'</span></header><div class="account-metrics">'+accountMetric(v,'ilevel','iLvl')+accountMetric(v,'combatPower','Poder de Combate')+'</div><p class="account-cp-note">'+cpGapText(comparison)+'</p><footer><a class="button button-ghost" href="#characters" data-account-detail="'+esc(c.id)+'">Analisar personagem<span class="visually-hidden"> '+esc(c.name)+'</span></a></footer></article>'}
 const accountRoutineView = {frequency: 'daily', pendingOnly: false};
 
 function accountRoutineRows(frequency, pendingOnly) {
@@ -13,12 +13,15 @@ function accountRoutineRows(frequency, pendingOnly) {
   for (const activity of AION_STATE.data.activities) {
     if (!activity.active || activity.frequency !== frequency) continue;
     // Linked copies can be renamed individually. Keep each saved label visible.
-    const identity = activity.catalogId || activity.routineGroup || activity.id;
-    const key = JSON.stringify([activity.catalogId ? 'catalog' : 'custom', identity, activity.name]);
+    const key = activityRoutineKey(activity);
     if (!groups.has(key)) groups.set(key, {name: activity.name, pending: [], done: []});
     const group = groups.get(key);
     const owners = activityDone(activity) ? group.done : group.pending;
-    owners.push(activityOwner(activity));
+    let owner = activityOwner(activity);
+    if (trackingType(activity) !== 'check') {
+      owner += ` (${activityValue(activity)}/${activity.goal} ${activity.tracking === 'minutes' ? 'min' : 'exec.'})`;
+    }
+    owners.push(owner);
   }
   return Array.from(groups.values()).filter(group => !pendingOnly || group.pending.length);
 }

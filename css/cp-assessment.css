@@ -43,3 +43,12 @@
 #cp-assessment .button,.cp-form .button{min-height:44px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
 .cp-note-fields[hidden]{display:none}
 @media(max-width:700px){.cp-columns,.cp-charts{grid-template-columns:minmax(0,1fr)}.cp-panel{padding:20px}.cp-form .cp-field-grid{grid-template-columns:minmax(0,1fr)}.cp-toolbar{align-items:stretch;flex-direction:column}}
+
+[data-cp-status="below"]{--cp-color:var(--danger)}
+[data-cp-status="adequate"]{--cp-color:#f3d36c}
+[data-cp-status="ideal"]{--cp-color:#83dca1}
+.cp-badge[data-cp-status], [data-cp-status] .account-state{
+  color:var(--cp-color,var(--muted));
+  border-color:currentColor;
+}
+[data-cp-status] [data-account-metric="combatPower"] .account-meter>span{background:var(--cp-color,var(--accent))}

@@ -1,7 +1,7 @@
 function runArchitectureScript(code,context){return require("./helpers/runtime.cjs")(vm,fs,code,context)}
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
 const memory=new Map();const ctx=vm.createContext({Date,Math,Set,Intl,console,document:{addEventListener(){},getElementById(){return null}},localStorage:{setItem(k,v){memory.set(k,v)},getItem(k){return memory.has(k)?memory.get(k):null},removeItem(k){memory.delete(k)}},setTimeout(){}});
-['data/defaults.js','data/activities-catalog.js','js/core/state.js','js/activities/cycles.js','js/core/storage.js','js/core/backup.js','js/characters/controller.js','js/progression/context.js','js/progression/plans.js','js/activities/controller.js','js/activities/catalog.js'].forEach(f=>runArchitectureScript(fs.readFileSync(f,'utf8'),ctx));
+['data/defaults.js','data/activities-catalog.js','js/core/state.js','js/activities/cycles.js','js/core/storage.js','js/core/backup.js','js/characters/controller.js','js/progression/context.js','js/progression/plans.js','js/activities/controller.js','js/activities/progress-controls.js','js/activities/catalog.js'].forEach(f=>runArchitectureScript(fs.readFileSync(f,'utf8'),ctx));
 runArchitectureScript(`
 loadState();var now=new Date();var c1={id:makeId(),name:'Um',className:'Classe',ilevel:10,type:'main'},c2={id:makeId(),name:'Dois',className:'Classe',ilevel:20,type:'alt'};AION_STATE.data.characters.push(c1,c2);var plan=createPlan('Plano preservado','');
 var custom=saveActivity({name:'Minha atividade',scope:'account',frequency:'daily'},null,now);toggleActivity(custom.id,true,now);var customBefore=JSON.stringify(custom),plansBefore=JSON.stringify(AION_STATE.data.plans),charactersBefore=JSON.stringify(AION_STATE.data.characters);

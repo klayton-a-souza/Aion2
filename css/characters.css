@@ -5,7 +5,7 @@
 /* Roster selection and detail are independent from the active dashboard character. */
 #character-list{display:block}
 .character-roster-layout{display:grid;grid-template-columns:minmax(180px,220px) minmax(0,1fr);gap:24px;align-items:start}
-.character-roster-list{display:grid;gap:10px;min-width:0;padding:4px}
+.character-roster-list{display:grid;grid-auto-rows:max-content;gap:10px;min-width:0;padding:4px}
 .character-roster-choice{display:flex;align-items:center;gap:12px;min-width:0;width:100%;min-height:72px;text-align:left;font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 12px;cursor:pointer}
 .character-roster-choice[aria-pressed=true]{border-color:var(--accent);background:var(--surface-2);box-shadow:inset 3px 0 var(--accent)}
 .character-roster-choice:hover{background:var(--surface-2)}
@@ -17,20 +17,47 @@
 .character-class-icon{width:36px;height:36px;border-radius:10px;flex:0 0 36px;background:var(--surface-2);color:var(--accent-2)}
 .character-class-icon img{display:block;width:24px;height:24px}
 #character-detail{min-width:0}
-.character-detail-card{display:grid;grid-template-columns:minmax(0,1fr) minmax(140px,200px);grid-template-areas:"identity portrait" "level portrait" "cp portrait" "meta portrait" "updated updated" "actions actions";column-gap:24px;align-items:start;padding:24px}
+.character-detail-card {
+  display:grid;
+  grid-template-columns:minmax(150px,22%) minmax(0,1fr) minmax(180px,29%);
+  grid-template-areas:"portrait identity level" "portrait meta cp" "portrait updated cp" "actions actions actions";
+  gap:0 28px;
+  align-items:center;
+  padding:24px;
+}
+.character-detail-card .character-title {min-width:0;overflow-wrap:anywhere}
+.character-detail-card .character-card-top {min-width:0}
+.character-detail-card .character-class-icon {flex-shrink:0}
+@media(min-width:761px){
+  .character-roster-list {align-self:stretch;contain:size;min-height:265px}
+}
 .character-detail-card>.character-card-top{grid-area:identity}
 .character-detail-card .character-title h3{font-size:1.4rem}
 .character-detail-card .character-title>span{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .character-detail-card .main-badge,.character-detail-card .alt-badge{margin-left:0}
-.character-portrait-slot{grid-area:portrait;max-width:200px;width:100%;overflow:hidden;border-radius:12px;background:var(--surface)}
+.character-portrait-slot{grid-area:portrait;width:100%;overflow:hidden;border-radius:var(--radius);background:var(--surface);border:1px solid var(--accent-border-muted)}
 .character-portrait{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:cover;object-position:center;border-radius:12px;mask-image:radial-gradient(ellipse at 50% 43%,#000 55%,#000e 72%,transparent 100%)}
 .character-portrait-placeholder{display:grid;place-items:center;aspect-ratio:1;padding:20px;text-align:center;color:var(--muted);font-size:.85rem;border:1px dashed var(--border);border-radius:12px;background:var(--surface-2)}
-.character-detail-card>.ilevel{grid-area:level;display:block;border:0;padding:0;margin:20px 0 0}
+.character-detail-card>.ilevel {
+  grid-area:level;
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  justify-content:center;
+  align-self:stretch;
+  min-width:0;
+  border:0;
+  border-left:1px solid var(--border);
+  padding:8px 0 8px 26px;
+  margin:0;
+}
+.character-detail-card>.ilevel span {font-size:.85rem}
+.character-detail-card>.ilevel strong {max-width:100%;line-height:1.25}
 .character-detail-card>.ilevel strong{display:block;font-size:2.4rem;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
-.character-detail-meta{grid-area:meta;display:grid;grid-template-columns:100px minmax(0,1fr);gap:12px 16px;margin:24px 0;font-size:.875rem}
+.character-detail-meta{grid-area:meta;display:grid;grid-template-columns:6rem minmax(0,1fr);gap:6px 14px;margin:14px 0 6px;font-size:.875rem}
 .character-detail-meta dt{color:var(--muted)}
 .character-detail-meta dd{margin:0;overflow-wrap:anywhere}
-.character-detail-actions{grid-area:actions;display:flex;gap:12px 20px;flex-wrap:wrap;align-items:flex-start;border-top:1px solid var(--border);padding-top:16px}
+.character-detail-actions{grid-area:actions;margin-top:20px;display:flex;gap:12px 20px;flex-wrap:wrap;align-items:flex-start;border-top:1px solid var(--border);padding-top:16px}
 .character-detail-actions .card-menu{gap:8px}
 .character-detail-actions .card-menu button{min-height:44px;border:1px solid var(--border);padding:10px 14px;border-radius:8px;color:var(--text);font-size:.875rem}
 .character-detail-actions .card-menu .character-delete{color:var(--danger)}
@@ -40,24 +67,35 @@
 .character-resources .character-links{padding-top:8px}
 .character-resources .character-guide{margin-top:0;min-height:44px;font-size:.875rem}
 .character-no-guides{color:var(--muted);font-size:.8rem;margin:12px 0 0}
+@media(max-width:1040px){
+  .character-detail-card {
+    grid-template-columns:minmax(0, 42%) minmax(0,1fr);
+    grid-template-areas:"identity identity" "portrait level" "portrait cp" "meta meta" "updated updated" "actions actions";
+    padding:18px;
+    column-gap:18px;
+  }
+  .character-detail-card>.character-card-top {margin-bottom:16px}
+  .character-detail-card>.ilevel {padding:5px 0;border:0}
+  .character-portrait-slot {max-width:180px}
+  .character-detail-card .character-title h3 {overflow-wrap:anywhere}
+}
 @media(max-width:760px){
   .character-roster-layout{grid-template-columns:minmax(0,1fr);gap:20px}
   .character-roster-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   .character-roster-choice{padding:12px 10px;gap:8px}
-  .character-detail-card{grid-template-columns:minmax(0,1fr);grid-template-areas:"identity" "portrait" "level" "cp" "meta" "updated" "actions";padding:20px}
-  .character-portrait-slot{max-width:180px;margin-top:18px}
+
   .character-detail-card>.ilevel strong{font-size:2rem}
 }
 @media(max-width:420px){
   .character-roster-list{grid-template-columns:minmax(0,1fr)}
   .character-detail-meta{grid-template-columns:80px minmax(0,1fr);gap:10px}
-  .character-detail-actions .card-menu{width:100%}
+  .character-detail-actions .card-menu,.character-detail-actions .character-analysis-link{width:100%}
   .character-detail-actions .card-menu button{flex:1}
   .character-resources{flex-basis:100%}
 }
 
 .character-detail-card>.character-cp{grid-area:cp}
-.character-detail-card>.character-cp-updated{grid-area:updated;margin:0 0 16px;color:var(--muted);font-size:.8rem}
+.character-detail-card>.character-cp-updated{grid-area:updated;margin:0;color:var(--muted);font-size:.8rem}
 
 .character-customization{margin:20px 0;border-top:1px solid var(--border);padding-top:12px;min-width:0}
 .character-customization>summary{cursor:pointer;color:var(--accent-2);min-height:44px;padding:10px 0}
@@ -70,3 +108,10 @@
 .character-customization input[type=file]{max-width:100%;font-size:.8rem}
 .character-customization button{min-height:44px}
 .character-customization .plan-toolbar{flex-wrap:wrap}
+.roster-tools:not([hidden]) { display:flex; flex-wrap:wrap; gap:12px; margin-bottom:16px; }
+.roster-tools label { display:grid; flex:1 1 12rem; min-width:0; gap:6px; color:var(--muted); }
+.roster-tools :is(input,select) { min-width:0; min-height:44px; padding:10px; background:var(--surface); border:1px solid var(--border); border-radius:10px; color:var(--text); font:inherit; }
+.character-roster-list { position:relative; max-height:70vh; overflow-y:auto; align-content:start; }
+@media (max-width: 760px) {
+  .character-roster-list { max-height: min(42vh, 16rem); }
+}

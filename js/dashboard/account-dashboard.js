@@ -5,13 +5,29 @@ function accountMetric(v,key,label){var actual=v.character[key],objective=v[key]
   return '<div class="account-metric" data-account-metric="'+key+'"><div class="account-metric-label"><span>'+label+'</span><span>'+(target===null?(key==='ilevel'?'Atributo atual':'Referência indisponível'):'Ideal '+accountNumber(target))+'</span></div><strong>'+accountNumber(actual)+'</strong>'+(percent===null?'<p class="account-no-target">'+(actual==null?'Preencha em Personagens.':'Acompanhe a evolução em Personagens.')+'</p>':'<div class="account-meter" role="progressbar" aria-label="'+esc(label+' de '+v.character.name+' em relação à meta')+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+percent+'" aria-valuetext="'+esc(accountNumber(actual)+' de '+accountNumber(target))+'"><span style="width:'+percent+'%"></span></div><small>'+percent+'% da meta'+(actual>=target?' · Valor atingido':'')+'</small>')+'</div>';
 }
 
-function accountCharacterCard(v){var c=v.character,comparison=v.goal;return '<article data-cp-status="'+comparison.status+'" class="account-character '+(c.type==='main'?'account-main':'account-alt')+'" data-account-character="'+esc(c.id)+'"><header><div><p class="eyebrow">'+(c.type==='main'?'PERSONAGEM PRINCIPAL':'PERSONAGEM ALTERNATIVO')+'</p><h3>'+esc(c.name)+'</h3><p class="account-class">'+esc(c.className)+'</p></div><span class="account-state">'+esc(comparison.label)+'</span></header><div class="account-metrics">'+accountMetric(v,'ilevel','iLvl')+accountMetric(v,'combatPower','Poder de Combate')+'</div><p class="account-cp-note">'+cpGapText(comparison)+'</p><footer><a class="button button-ghost" href="#characters" data-account-detail="'+esc(c.id)+'">Analisar personagem<span class="visually-hidden"> '+esc(c.name)+'</span></a></footer></article>'}
+function accountPortrait(c) {
+  const src=characterPortraitSource(c);
+  return src ? '<img alt="" src="'+esc(src)+'">' : characterClassIcon(c);
+}
+
+function accountCharacterCard(v) {
+  const c=v.character;
+  return `<article data-cp-status="${v.goal.status}" class="account-character account-main" data-account-character="${esc(c.id)}">
+    <div class="hero-art${c.portraitData?' hero-portrait':''}" aria-hidden="true">${accountPortrait(c)}</div>
+    <div class="hero-info">
+      <header><div><p class="eyebrow">PERSONAGEM PRINCIPAL · ${esc(c.className)}</p>
+        <h3>${esc(c.name)}</h3></div><span class="account-state">${esc(v.goal.label)}</span></header>
+      <div class="account-metrics">${accountMetric(v,'ilevel','iLvl')}${accountMetric(v,'combatPower','Poder de Combate')}</div>
+      <p class="account-cp-note">${cpGapText(v.goal)}</p>
+      <footer><a class="button button-ghost" href="#characters" data-account-detail="${esc(c.id)}">Analisar personagem<span class="visually-hidden"> ${esc(c.name)}</span></a></footer>
+    </div>
+  </article>`;
+}
 const accountRoutineView = {frequency: 'daily', pendingOnly: false};
 
 function accountRoutineRows(frequency, pendingOnly) {
   const groups = new Map();
-  for (const activity of AION_STATE.data.activities) {
-    if (!activity.active || activity.frequency !== frequency) continue;
+  for (const activity of currentActivities(frequency)) {
     // Linked copies can be renamed individually. Keep each saved label visible.
     const key = activityRoutineKey(activity);
     if (!groups.has(key)) groups.set(key, {name: activity.name, pending: [], done: []});
@@ -58,6 +74,7 @@ function mountAccountRoutineOverview(panel) {
   const choices = Object.entries(stats).map(([frequency, cycle]) => {
     const daily = frequency === 'daily';
     return `<button type="button" class="routine-cycle" id="account-routine-${frequency}" data-routine-frequency="${frequency}" aria-controls="account-routine-results">
+      <span class="cycle-ring" style="--completed:${cycle.percent}%" aria-hidden="true"><b>${cycle.percent}%</b></span>
       <span class="routine-cycle-name"><span aria-hidden="true">${daily ? '☼' : '▦'}</span> ${daily ? 'Diárias' : 'Semanais'}</span>
       <span class="routine-cycle-count"><strong>${cycle.done}</strong> de ${cycle.total} concluídas</span>
       <span class="account-meter" aria-hidden="true"><span style="width:${cycle.percent}%"></span></span>
@@ -83,10 +100,87 @@ function mountAccountRoutineOverview(panel) {
   renderAccountRoutineList(panel, stats);
 }
 
+const secondarySort = {key:null, ascending:false};
+
+function bindSecondarySort(root, characters) {
+  const buttons = root.querySelectorAll('[data-secondary-sort]');
+  if (!buttons.length) return;
+  const body = root.querySelector('.alt-scroll tbody');
+  const rows = new Map(Array.from(body.rows, row => [row.dataset.accountCharacter,row]));
+  function applySort() {
+    const {key,ascending} = secondarySort;
+    buttons.forEach(button => {
+      const active = button.dataset.secondarySort === key;
+      if (active) button.parentElement.setAttribute('aria-sort', ascending ? 'ascending' : 'descending');
+      else button.parentElement.removeAttribute('aria-sort');
+      button.querySelector('span').textContent = active ? (ascending ? '↑' : '↓') : '↕';
+    });
+    const ordered = characters.slice().sort((a,b) => {
+      if (a[key] == null || b[key] == null) return Number(a[key] == null) - Number(b[key] == null);
+      return ascending ? a[key] - b[key] : b[key] - a[key];
+    });
+    for (const c of ordered) body.append(rows.get(c.id));
+  }
+  buttons.forEach(button => {
+    button.onclick = () => {
+      const key = button.dataset.secondarySort;
+      secondarySort.ascending = secondarySort.key === key && !secondarySort.ascending;
+      secondarySort.key = key;
+      applySort();
+    };
+  });
+  if (secondarySort.key) applySort();
+}
+
+function compactCharacters(characters) {
+  const daily = individualProgress('daily');
+  const rows = characters.map(c => {
+    const {done,total} = daily.get(c.id);
+    const goal = cpDesiredTarget(c);
+    return `<tr class="account-alt" data-account-character="${esc(c.id)}">
+      <th scope="row"><a class="account-text-link" href="#characters" data-account-detail="${esc(c.id)}"><span class="alt-avatar" aria-hidden="true">${accountPortrait(c)}</span>${esc(c.name)}</a></th>
+      <td>${esc(c.className)}</td>
+      <td data-account-metric="ilevel"><strong>${accountNumber(c.ilevel)}</strong></td>
+      <td data-account-metric="combatPower"><strong>${c.combatPower == null ? '—' : accountNumber(c.combatPower)}</strong></td>
+      <td>${goal.target == null ? '—' : accountNumber(goal.target)}</td>
+      <td>${total ? '<span class="alt-progress" aria-hidden="true"><i style="width:'+Math.floor(done*100/total)+'%"></i></span>'+done+' / '+total : 'Sem diárias'}</td></tr>`;
+  });
+  return `<div class="alt-scroll" tabindex="0" role="region" aria-label="Comparar personagens secundários">
+    <table><thead><tr><th>Personagem</th><th>Classe</th>
+      <th scope="col"><button type="button" data-secondary-sort="ilevel">iLvl <span aria-hidden="true">↕</span></button></th>
+      <th scope="col"><button type="button" data-secondary-sort="combatPower">CP <span aria-hidden="true">↕</span></button></th>
+      <th>CP ideal</th><th>Diárias</th></tr></thead>
+    <tbody>${rows.join('')}</tbody></table></div>`;
+}
+
 function renderAccountDashboard(){var root=document.getElementById('account-dashboard');if(!root)return;var focusId=root.contains&&root.contains(document.activeElement)?document.activeElement.id:null;
 var chars=AION_STATE.data.characters,main=chars.find(c=>c.type==='main'),alts=chars.filter(c=>c!==main),active=interfaceCharacter();
-root.innerHTML='<section class="account-summary"><div class="account-summary-heading"><div><p class="eyebrow">SUA CONTA</p><h2>Seus personagens em foco</h2><p>Acompanhe os atributos, a análise de CP e as atividades.</p><div class="account-routine-shortcuts"><button type="button" class="button button-ghost" id="account-show-routine">Ver progresso da conta</button><button type="button" class="button button-ghost" id="account-quick-activities">Abrir atividades diárias</button></div></div><a class="account-text-link" href="#characters">Gerenciar personagens ↗</a></div><dl class="account-totals"><div><dt>Personagens</dt><dd>'+chars.length+'</dd></div><div><dt>Principal</dt><dd>'+esc(main?main.name:'Não definido')+'</dd></div></dl></section>'+(main?'<section><h2 class="account-section-title">Personagem principal</h2>'+accountCharacterCard(accountCharacterProgress(main))+'</section>':'<section class="account-panel"><h2>Principal não definido</h2><p>Cadastre um personagem ou defina o principal em Personagens.</p></section>')+'<section><h2 class="account-section-title">Personagens secundários</h2>'+(alts.length?'<div class="account-alt-grid">'+alts.map(c=>accountCharacterCard(accountCharacterProgress(c))).join('')+'</div>':'<p class="account-empty">Nenhum personagem secundário cadastrado.</p>')+'</section><section class="account-panel account-events"><h2>Próximos eventos</h2></section><section class="account-panel" id="account-routine-overview" aria-labelledby="account-routine-title"></section><section class="account-context"><label for="account-character">Personagem ativo das atividades</label><select id="account-character"'+(!chars.length?' disabled':'')+'>'+(!chars.length?'<option>Nenhum personagem cadastrado</option>':chars.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join(''))+'</select><button type="button" class="button button-ghost" id="account-open-checklists">Abrir atividades</button></section>';
+root.innerHTML=`
+  <div class="account-summary">
+    <div class="account-routine-shortcuts">
+      <button type="button" class="button button-primary" id="account-quick-activities">Abrir atividades diárias</button>
+      <button type="button" class="button button-ghost" id="account-show-routine">Ver progresso da conta</button>
+    </div>
+    <a class="account-text-link" href="#characters">Gerenciar personagens (${chars.length}) ↗</a>
+  </div>
+  ${main ? accountCharacterCard(accountCharacterProgress(main)) :
+    '<section class="account-panel"><h2>Principal não definido</h2><p>Cadastre um personagem ou defina o principal em Personagens.</p></section>'}
+  <div class="account-overview-grid">
+    <section class="account-panel" id="account-routine-overview" aria-labelledby="account-routine-title"></section>
+    <section class="account-panel account-events"><h2>Próximos eventos</h2></section>
+  </div>
+  <section><h2 class="account-section-title">Personagens secundários</h2>
+    ${alts.length ? compactCharacters(alts) : '<p class="account-empty">Nenhum personagem secundário cadastrado.</p>'}
+  </section>
+  <section class="account-context">
+    <label for="account-character">Personagem ativo das atividades</label>
+    <select id="account-character" ${chars.length?'':'disabled'}>
+      ${chars.length ? chars.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('') : '<option>Nenhum personagem cadastrado</option>'}
+    </select>
+    <button type="button" class="button button-ghost" id="account-open-checklists">Abrir atividades</button>
+  </section>`;
 mountAccountRoutineOverview(document.getElementById('account-routine-overview'));
+bindSecondarySort(root,alts);
 const routineShortcut = document.getElementById('account-show-routine');
 routineShortcut.onclick = () => {
   document.getElementById('account-routine-title').focus({preventScroll:true});
@@ -94,7 +188,7 @@ routineShortcut.onclick = () => {
 };
 if(active)document.getElementById('account-character').value=active.id;
 document.getElementById('account-character').onchange=function(e){selectInterfaceCharacter(e.target.value)};
-root.querySelectorAll('[data-account-detail]').forEach(function(a){a.onclick=function(e){e.preventDefault();rosterSelectedCharacterId=a.dataset.accountDetail;cpSelectedCharacterId=rosterSelectedCharacterId;renderApp();navigateTo('characters');var title=document.getElementById('cp-assessment-title');if(title){title.focus();title.scrollIntoView({block:'start'})}}});
+root.querySelectorAll('[data-account-detail]').forEach(function(a){a.onclick=function(e){e.preventDefault();document.getElementById('roster-search').value='';rosterSelectedCharacterId=a.dataset.accountDetail;cpSelectedCharacterId=rosterSelectedCharacterId;renderApp();navigateTo('characters');var title=document.getElementById('cp-assessment-title');if(title){title.focus();title.scrollIntoView({block:'start'})}}});
 document.getElementById('account-open-checklists').onclick=function(){activityVisibility.dashboard.daily=false;renderDashboard();var panel=document.getElementById('account-checklists');panel.open=true;panel.querySelector('summary').focus();panel.scrollIntoView({block:'start'})};var quick=document.getElementById('account-quick-activities');if(quick)quick.onclick=document.getElementById('account-open-checklists').onclick;if(focusId){var control=document.getElementById(focusId);if(control)control.focus({preventScroll:true})}
 }
 A2.extensions.register("account-dashboard","renderDashboard",function(previous){return function(){previous();renderAccountDashboard()};});

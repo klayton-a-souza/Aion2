@@ -51,7 +51,35 @@ function activityValue(activity) {
   return item?.value ?? Number(!!item?.done);
 }
 function activityDone(activity) { return !!activityCycleItem(activity)?.done; }
-function activityStats(f,character){var items=AION_STATE.data.activities.filter(function(a){return a.active&&a.frequency===f&&(character===undefined||a.scope==="account"||a.characterId===character)}),done=items.filter(activityDone).length;return {total:items.length,done:done,pending:items.length-done,percent:items.length?Math.round(done/items.length*100):0}}
+function currentActivities(frequency) {
+  const {characters, activities} = AION_STATE.data;
+  const ids = new Set(characters.map(c => c.id));
+  return activities.filter(a => a.active && a.frequency === frequency &&
+    (a.scope === 'account' || ids.has(a.characterId)));
+}
+
+function individualProgress(frequency) {
+  const result = new Map(AION_STATE.data.characters.map(c => [c.id, {done:0,total:0}]));
+  for (const a of currentActivities(frequency)) {
+    if (a.scope !== 'character') continue;
+    const stats = result.get(a.characterId);
+    stats.total++;
+    if (activityDone(a)) stats.done++;
+  }
+  return result;
+}
+
+function copyCharacterRoutine(source, target) {
+  const tasks = AION_STATE.data.activities.filter(a =>
+    a.active && a.scope === 'character' && a.characterId === source);
+  for (const task of tasks) {
+    const copy = saveActivity({...task, characterId:target});
+    if (task.catalogId) copy.catalogId = task.catalogId;
+    else copy.routineGroup = task.routineGroup || task.id;
+  }
+}
+
+function activityStats(f,character){var items=currentActivities(f).filter(function(a){return (character===undefined||a.scope==="account"||a.characterId===character)}),done=items.filter(activityDone).length;return {total:items.length,done:done,pending:items.length-done,percent:items.length?Math.round(done/items.length*100):0}}
 function saveActivity(input, id, now) {
   const data = AION_STATE.data;
   const old = data.activities.find(activity => activity.id === id);

@@ -8,6 +8,9 @@ function renderApp(){
   document.getElementById('schema-version').textContent=AION_STATE.data.schemaVersion;
   document.getElementById('storage-label').textContent=AION_STATE.storageAvailable?'Armazenamento local':'Armazenamento indisponível';
   document.getElementById('character-summary').innerHTML='<article class="summary-card"><span class="summary-label">TOTAL DE PERSONAGENS</span><strong>'+cs.length+'</strong><span class="summary-note">'+(cs.length?'Personagens cadastrados':'Comece cadastrando o primeiro')+'</span></article><article class="summary-card main-summary"><span class="summary-label">PERSONAGEM PRINCIPAL</span><strong>'+(m?esc(m.name):'Nenhum definido')+'</strong><span class="summary-note">'+(m?'iLvl '+m.ilevel:'Defina um personagem principal')+'</span></article><article class="summary-card"><span class="summary-label">ALTERNATIVOS</span><strong>'+a.length+'</strong><span class="summary-note">'+(a.length?a.map(function(c){return esc(c.name)}).join(', '):'Nenhum alternativo')+'</span></article>';
+  renderRosterPanel(cs);
+}
+function renderRosterPanel(cs){
   renderCharacterRoster(cs);
   document.querySelectorAll('[data-action=edit]').forEach(function(b){b.onclick=function(){openModal(b.dataset.id)}});
   document.querySelectorAll('[data-action=delete]').forEach(function(b){b.onclick=function(){deleteCharacter(b.dataset.id)}});
@@ -28,7 +31,16 @@ function characterGuideButton(c){
   var kiskLink=kisk?'<a class="button button-ghost character-guide" href="'+esc(kisk)+'" target="_blank" rel="noopener noreferrer">Kisk <span aria-hidden="true">↗</span></a>':'';
   return guide||profileLink||kiskLink?'<div class="character-links">'+guide+profileLink+kiskLink+'</div>':'';
 }
-function openModal(id){clearCharacterErrors();var c=id&&AION_STATE.data.characters.find(function(x){return x.id===id});document.getElementById("character-form").reset();document.getElementById("form-error").textContent="";document.getElementById("modal-title").textContent=c?"Editar personagem":"Novo personagem";document.getElementById("character-id").value=c?c.id:"";if(c){document.getElementById("character-name").value=c.name;document.getElementById("character-class").value=c.className;document.getElementById("character-server").value=c.server;document.getElementById("character-faction").value=c.faction;document.getElementById("character-ilevel").value=c.ilevel;document.getElementById("character-main").checked=c.type==="main"}document.getElementById("character-modal").hidden=false;document.getElementById("character-name").focus()}
+function openModal(id){clearCharacterErrors();var c=id&&AION_STATE.data.characters.find(function(x){return x.id===id});document.getElementById("character-form").reset();
+  const field = document.getElementById('copy-routine-field');
+  if (field) {
+    const sources = AION_STATE.data.characters.filter(owner => AION_STATE.data.activities.some(a =>
+      a.active && a.scope === 'character' && a.characterId === owner.id));
+    field.hidden = !!c || !sources.length;
+    document.getElementById('copy-routine').innerHTML = '<option value="">Não copiar</option>' +
+      sources.map(owner => '<option value="'+esc(owner.id)+'">'+esc(owner.name)+'</option>').join('');
+  }
+  document.getElementById("form-error").textContent="";document.getElementById("modal-title").textContent=c?"Editar personagem":"Novo personagem";document.getElementById("character-id").value=c?c.id:"";if(c){document.getElementById("character-name").value=c.name;document.getElementById("character-class").value=c.className;document.getElementById("character-server").value=c.server;document.getElementById("character-faction").value=c.faction;document.getElementById("character-ilevel").value=c.ilevel;document.getElementById("character-main").checked=c.type==="main"}document.getElementById("character-modal").hidden=false;document.getElementById("character-name").focus()}
 function closeModal(){document.getElementById("character-modal").hidden=true}
 function updateStorageNotice(){var notice=document.getElementById("storage-notice");if(!notice)return;notice.textContent=AION_STATE.storageError||"";notice.hidden=!AION_STATE.storageError;var label=document.getElementById("storage-label");if(label)label.textContent=AION_STATE.storageError?"Atenção ao armazenamento":"Armazenamento local"}
 function saveCharacter(e){
@@ -43,9 +55,13 @@ function saveCharacter(e){
   var result=A2.store.transact(function(){
   if(!id&&!main&&!AION_STATE.data.characters.some(function(x){return x.type==='main'}))c.type='main';
   if(c.type==='main')AION_STATE.data.characters.forEach(function(x){x.type='alt'});
-  if(old)AION_STATE.data.characters[AION_STATE.data.characters.indexOf(old)]=c;else AION_STATE.data.characters.push(c);
+  if(old)AION_STATE.data.characters[AION_STATE.data.characters.indexOf(old)]=c;else {
+    AION_STATE.data.characters.push(c);
+    const source = document.getElementById('copy-routine')?.value;
+    if (source) copyCharacterRoutine(source,c.id);
+  }
   rosterSelectedCharacterId=c.id;if(typeof cpSelectedCharacterId!=="undefined")cpSelectedCharacterId=c.id;
-  },{render:function(){}});if(!result.ok){err.textContent=result.error.message;return}closeModal();renderApp();focusRosterAction('edit',c.id);showToast('Personagem salvo com sucesso.');
+  },{render:function(){}});if(!result.ok){err.textContent=result.error.message;return}closeModal();document.getElementById('roster-search').value='';renderApp();focusRosterAction('edit',c.id);showToast('Personagem salvo com sucesso.');
 }
 function deleteCharacter(id){var c=AION_STATE.data.characters.find(function(x){return x.id===id});if(!c||!window.confirm('Excluir o personagem "'+c.name+'"? Esta ação não pode ser desfeita.'))return;AION_STATE.data.plans.forEach(function(p){if(p.scope==="character"&&p.characterId===id)p.characterName=c.name});AION_STATE.data.characters=AION_STATE.data.characters.filter(function(x){return x.id!==id});if(c.type==="main"&&AION_STATE.data.characters[0])AION_STATE.data.characters[0].type="main";saveState();renderApp();showToast("Personagem excluído.")}
 A2.lifecycle.register("app",function(){var r=loadState();renderApp();if(r.reason==="unavailable")showToast("O armazenamento local está indisponível neste navegador. A sessão não será persistida.",true);document.getElementById("add-character").onclick=openModal;document.getElementById("close-modal").onclick=closeModal;document.getElementById("cancel-modal").onclick=closeModal;document.getElementById("character-form").onsubmit=saveCharacter;document.getElementById("export-button").onclick=function(){if(exportBackup())showToast("Backup exportado.")};document.getElementById("import-button").onclick=function(){document.getElementById("import-file").click()};document.getElementById("import-file").onchange=function(e){if(e.target.files[0])importBackup(e.target.files[0]);e.target.value=""}});

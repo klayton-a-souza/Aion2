@@ -60,3 +60,10 @@
   .matrix-scroll th:first-child { min-width:6.5rem; width:6.5rem; max-width:7rem; }
   .matrix-scroll th, .matrix-scroll td { padding:10px 6px; }
 }
+.matrix-owners { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(8rem,100%),1fr)); gap:8px; margin:16px 0; }
+.matrix-owners .button { display:grid; gap:4px; padding:10px; text-align:left; justify-content:start; white-space:normal; overflow-wrap:anywhere; }
+.matrix-owners small { color:var(--muted); font-weight:400; }
+.matrix-owners [aria-pressed=true] { border-color:var(--accent); color:var(--accent-2); background:var(--surface-2); }
+@media (max-width: 760px) {
+  .matrix-owners { max-height:11rem; overflow-y:auto; padding:4px; }
+}

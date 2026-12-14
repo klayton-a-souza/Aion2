@@ -2,7 +2,7 @@
 
 Em Personagens, use Novo personagem ou Editar e abra Imagem, links e ícone.
 
-- Retrato: enviar PNG/JPG/WebP de até 8 MB, remover ou usar a imagem padrão. A prévia mostra o recorte central quadrado; a imagem é reduzida para 512×512 e salva com o personagem.
+- Retrato: enviar PNG/JPG/WebP de até 8 MB, remover ou usar a imagem padrão. A prévia mostra o recorte central quadrado; o retrato é salvo com até 896×896 pixels, sem ampliar o original. Se necessário, a qualidade e a resolução são ajustadas para caber no limite do backup.
 - Guia, Perfil e Kisk: informar links completos HTTP/HTTPS. Campos vazios ocultam os botões. Restaurar links padrão recupera as referências existentes para os personagens conhecidos. Depois de salvos, os links personalizados não dependem do nome do personagem.
 - Ícone: automático pela classe, inicial do nome, um dos quatro símbolos locais ou imagem personalizada. Um ícone enviado é reduzido para 96×96; trocar a opção do seletor ou remover o ícone enviado volta ao símbolo escolhido.
 

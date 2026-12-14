@@ -6,6 +6,10 @@ const assert=require('node:assert/strict'),path=require('node:path'),os=require(
   const buttons=page.locator('.cp-panel-toggle');assert.equal(await buttons.count(),4);
   assert.equal(await page.locator('.cp-panel-toggle[aria-expanded=false]').count(),3);
   assert.equal(await buttons.first().getAttribute('aria-expanded'),'true');await buttons.first().click();
+  for(const panel of await page.locator('[data-analysis-panel]').all()){
+    assert.equal(await panel.locator(':scope > :visible').count(),1);
+    assert.equal(await panel.locator('.cp-panel-heading').isVisible(),true);
+  }
   const state=await page.evaluate(()=>JSON.stringify(AION_STATE.data));
   for(let i=0;i<4;i++){await buttons.nth(i).focus();await page.keyboard.press('Enter');assert.equal(await buttons.nth(i).getAttribute('aria-expanded'),'true');assert.equal(await page.locator('.cp-panel-toggle[aria-expanded=true]').count(),1);await buttons.nth(i).click()}
   assert.equal(await page.evaluate(()=>JSON.stringify(AION_STATE.data)),state);

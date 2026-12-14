@@ -1,5 +1,15 @@
 var cpSelectedCharacterId=null;
 var cpAnalysisExpansion={};
+function cpMedianMeters(character,reference) {
+  if(!reference || character.combatPower==null)return '';
+  const maximum=Math.max(character.combatPower,reference.medianCP);
+  return [['CP atual',character.combatPower],['Mediana comunitária',reference.medianCP]]
+    .map(([label,value])=>`<div class="median-meter">
+      <div class="row"><small>${label}</small><b>${cpNumber(value)}</b></div>
+      <span class="bar"><i style="width:${100*value/maximum}%"></i></span>
+    </div>`).join('');
+}
+
 function setupCPAnalysisPanels(root,c){
   if(!c||!root.ownerDocument)return;
   root.querySelectorAll('.cp-columns>.cp-panel,.cp-charts>.cp-panel').forEach(function(panel,index){
@@ -10,7 +20,9 @@ function setupCPAnalysisPanels(root,c){
     button.type='button';button.className='button button-ghost cp-panel-toggle';button.setAttribute('aria-controls',id);
     function update(){var open=cpAnalysisExpansion[key]===undefined?index===0:cpAnalysisExpansion[key]===true;content.hidden=!open;button.setAttribute('aria-expanded',String(open));button.textContent=open?'Ocultar':'Expandir';button.setAttribute('aria-label',(open?'Ocultar ':'Expandir ')+title.textContent)}
     button.onclick=function(){cpAnalysisExpansion[key]=button.getAttribute('aria-expanded')!=='true';update()};
-    update();header.appendChild(button);panel.appendChild(header);panel.appendChild(content);
+    update();
+    header.appendChild(button);
+    panel.append(header,content);
   });
 }
 function cpSelectedCharacter(){var cs=AION_STATE.data.characters;return cs.find(function(c){return c.id===cpSelectedCharacterId})||cs.find(function(c){return c.id===rosterSelectedCharacterId})||cs.find(function(c){return c.type==='main'})||cs[0]||null}
@@ -45,7 +57,7 @@ function cpComparisonHtml(c){var comparison=compareCombatPower(c,AION_STATE.data
     CP_PROGRESSION.updatedOn+'. Não são requisitos oficiais do jogo.</p></section>';
   var display=function(value){return value==null?'Não informado':value.toLocaleString('pt-BR',{maximumFractionDigits:2})};
   var community='<section class="cp-panel" id="cp-community"><h3>Comparação de medianas</h3><p>As amostras históricas e manuais não alteram as metas de progressão.</p><span class="cp-badge">'+esc(comparison.label)+(comparison.provisional&&comparison.ratio!==null?' · Provisória':'')+'</span><p>'+esc(comparison.quality)+'</p>';
-  if(r)community+='<dl><div><dt>Mediana comunitária</dt><dd>'+display(r.medianCP)+'</dd></div><div><dt>Amostra declarada</dt><dd>'+(r.sampleSize===null?'Não informada nesta faixa':r.sampleSize+' relatos nesta faixa')+'</dd></div><div><dt>Escopo</dt><dd>'+esc(cpReferenceLabel(r))+'</dd></div><div><dt>Fonte</dt><dd>'+esc(r.source)+'</dd></div><div><dt>Coleta</dt><dd>'+esc(r.collectedOn||(r.collectedMonth?new Date(r.collectedMonth+'-01T12:00:00Z').toLocaleDateString('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'}):'Não informada'))+'</dd></div><div><dt>Diferença para a mediana</dt><dd>'+(comparison.ratio===null?'CP não informado':(comparison.percentDifference>0?'+':'')+display(comparison.percentDifference)+'%')+'</dd></div><div><dt>Faixa interna configurada</dt><dd>'+display(comparison.lowerLimit)+' a '+display(comparison.upperLimit)+'</dd></div></dl>'+(r.preliminary?'<p>Referência comunitária preliminar. Compilação: '+esc(r.compiledOn)+' · '+esc(String(r.totalReports))+' relatos no total do levantamento.</p>':'')+(r.sourcePending?'<p>Fonte primária pendente de documentação: endereço ainda não validado.</p>':'')+'<p>'+(comparison.mixed?'Comparação entre classes diferentes ou amostra sem classe específica.':'Comparação com a mesma classe.')+'</p>'+(r.notes?'<p>'+esc(r.notes)+'</p>':'')+'<button type="button" class="button button-ghost" data-cp-reference="'+esc(r.id)+'">Atualizar esta referência</button>';
+  if(r)community+=cpMedianMeters(c,r)+'<dl><div><dt>Mediana comunitária</dt><dd>'+display(r.medianCP)+'</dd></div><div><dt>Amostra declarada</dt><dd>'+(r.sampleSize===null?'Não informada nesta faixa':r.sampleSize+' relatos nesta faixa')+'</dd></div><div><dt>Escopo</dt><dd>'+esc(cpReferenceLabel(r))+'</dd></div><div><dt>Fonte</dt><dd>'+esc(r.source)+'</dd></div><div><dt>Coleta</dt><dd>'+esc(r.collectedOn||(r.collectedMonth?new Date(r.collectedMonth+'-01T12:00:00Z').toLocaleDateString('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'}):'Não informada'))+'</dd></div><div><dt>Diferença para a mediana</dt><dd>'+(comparison.ratio===null?'CP não informado':(comparison.percentDifference>0?'+':'')+display(comparison.percentDifference)+'%')+'</dd></div><div><dt>Faixa interna configurada</dt><dd>'+display(comparison.lowerLimit)+' a '+display(comparison.upperLimit)+'</dd></div></dl>'+(r.preliminary?'<p>Referência comunitária preliminar. Compilação: '+esc(r.compiledOn)+' · '+esc(String(r.totalReports))+' relatos no total do levantamento.</p>':'')+(r.sourcePending?'<p>Fonte primária pendente de documentação: endereço ainda não validado.</p>':'')+'<p>'+(comparison.mixed?'Comparação entre classes diferentes ou amostra sem classe específica.':'Comparação com a mesma classe.')+'</p>'+(r.notes?'<p>'+esc(r.notes)+'</p>':'')+'<button type="button" class="button button-ghost" data-cp-reference="'+esc(r.id)+'">Atualizar esta referência</button>';
   community+='<p>Limites internos: abaixo de '+display(settings.lowerRatio*100)+'% e acima de '+display(settings.upperRatio*100)+'% da mediana. Não são percentis oficiais. CP isolado não representa desempenho em combate.</p></section>';
   return '<div class="cp-columns">'+personal+community+'</div>';
 }

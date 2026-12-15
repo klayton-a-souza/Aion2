@@ -22,7 +22,7 @@ const assert=require('node:assert/strict'),path=require('node:path'),os=require(
   assert.match(await panel.innerText(),/Não são requisitos oficiais/);
   assert.equal(await panel.locator('.cp-badge').innerText(),'Adequado');
   for(const [name,width,height] of [['desktop',1440,1000],['tablet',820,1180],['mobile',390,844]]){await page.setViewportSize({width,height});await panel.screenshot({path:path.join(process.env.A2_EVIDENCE_DIR||os.tmpdir(),'cp-progression-'+name+'.png')});await page.locator('#cp-assessment').screenshot({path:path.join(process.env.A2_EVIDENCE_DIR||os.tmpdir(),'cp-auto-target-'+name+'.png')});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false)}
-  await page.evaluate(()=>navigateTo('home'));assert.equal(await page.locator('.account-main [data-account-metric=combatPower] [role=progressbar]').getAttribute('aria-valuenow'),'89');assert.match(await page.locator('.account-main [data-account-metric=combatPower]').innerText(),/110/);
+  await page.evaluate(()=>navigateTo('home'));assert.equal(await page.locator('.account-main [data-account-metric=combatPower] [role=progressbar]').getAttribute('aria-valuenow'),'89');assert.match(await page.locator('.account-main [data-account-metric=target]').innerText(),/110/);
   await page.evaluate(()=>navigateTo('characters'));await page.evaluate(()=>document.documentElement.style.fontSize='200%');assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);assert.deepEqual(errors,[]);
   await page.locator('[data-action=edit]').click();
   await page.locator('#character-ilevel').fill('2753');

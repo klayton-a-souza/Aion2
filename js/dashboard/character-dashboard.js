@@ -1,17 +1,96 @@
 function renderCharacterDashboard(){var root=document.getElementById('character-summary');if(root)root.hidden=true;}
+let initialHomeOwner=null;
+function homeCharacter(){
+  return AION_STATE.data.characters.find(c=>c.id===initialHomeOwner)||interfaceCharacter();
+}
+let homePendingOnly=false;
+let homeFrequency='daily';
+
+function homeActivityList(c,f){
+  const relevant=currentActivities(f).filter(a=>a.scope==='account'||a.characterId===c?.id);
+  const ordered=groupRoutineActivities(relevant);
+  function entries(scope){
+    const groups=new Map();
+    for(const a of ordered){
+      if(a.scope!==scope)continue;
+      const group=activitySubcategory(a);
+      if(!groups.has(group))groups.set(group,[]);
+      groups.get(group).push(a);
+    }
+    return Array.from(groups,([group,items])=>{
+      const pending=items.filter(a=>!activityDone(a));
+      const shown=homePendingOnly?pending:items;
+      if(!shown.length)return '';
+      const key=['home',f,scope,scope==='character'?c.id:'',group].join(':');
+      return `<details class="home-category" data-expansion-id="${esc(key)}">
+        <summary><strong>${esc(group)}</strong>
+          <span>${items.length-pending.length} / ${items.length}<span class="visually-hidden"> concluídas</span></span>
+        </summary>
+        ${shown.map(a=>activityEntryHtml(a,'home')).join('')}
+      </details>`;
+    }).join('');
+  }
+  const personal=entries('character'),shared=entries('account');
+  const empty=homePendingOnly&&relevant.some(a=>a.scope==='character')?'Nenhuma pendência individual.':'Sem atividades individuais nesta frequência.';
+  return `<div id="dashboard-activity-list-${f}"${activityVisibility.dashboard[f]?' hidden':''}>
+    ${c?personal||'<p class="home-empty">'+empty+'</p>':''}
+    ${shared?'<h4 class="home-shared">Conta compartilhada</h4>'+shared:''}
+    ${!c&&!shared?'<p class="home-empty">Nenhuma tarefa para esta seleção.</p>':''}
+  </div>`;
+}
+
 function dashboardActivityHtml(c){
-  var all=AION_STATE.data.activities.filter(a=>a.active&&(a.scope==='account'||c&&a.characterId===c.id));
-  if(!c&&!all.length)return '<h3>Atividades recorrentes</h3><p>Cadastre um personagem ou adicione uma atividade da conta.</p>';
-  var html='<h3>'+(c?'Atividades de '+esc(c.name):'Atividades da conta compartilhada')+'</h3>';
-  if(!all.length)html+='<p>Não existem atividades recorrentes configuradas para este personagem.</p>';
-  ['daily','weekly'].forEach(function(f){
-    html+='<section class="dashboard-activity-group" aria-labelledby="dashboard-frequency-'+f+'"><div class="dashboard-activity-heading"><h4 id="dashboard-frequency-'+f+'">'+(f==='daily'?'Diárias':'Semanais')+'</h4>'+activityVisibilityButton('dashboard',f)+'</div>'+progressBar(activityStats(f,c?.id ?? null))+'<div id="dashboard-activity-list-'+f+'"'+(activityVisibility.dashboard[f]?' hidden':'')+'>';
-    var items=characterActivitiesFirst(groupRoutineActivities(all.filter(function(a){return a.frequency===f})));
-    items.forEach(function(a,index){if(index===0||items[index-1].scope!==a.scope)html+='<h5 class="activity-scope-heading">'+(a.scope==='character'?'Por personagem':'Conta compartilhada')+'</h5>';var group=activitySubcategory(a);if(index===0||items[index-1].scope!==a.scope||activitySubcategory(items[index-1])!==group)html+='<h6 class="dashboard-activity-category">'+group+'</h6>';html+=activityEntryHtml(a,'home')});
-    if(!items.length)html+='<p>Nenhuma atividade ativa nesta frequência.</p>';
-    html+='</div></section>';
+  const chars=AION_STATE.data.characters;
+  const progress=individualProgress(homeFrequency);
+  const current=chars.indexOf(c);
+  const next=chars.slice(current+1).concat(chars.slice(0,current)).find(x=>{
+    const s=progress.get(x.id);
+    return s.done<s.total;
   });
-  return html+'<div class="plan-toolbar"><button type="button" id="dashboard-open-activities">Acessar Atividades</button><button type="button" id="dashboard-open-catalog">Adicionar do catálogo</button></div>';
+  const choices=chars.map(x=>{
+    const {done,total}=progress.get(x.id);
+    return `<button type="button" class="home-choice" id="home-pick-${esc(x.id)}" data-home-pick="${esc(x.id)}" aria-pressed="${x===c}">
+      <span class="alt-avatar" aria-hidden="true">${accountPortrait(x)}</span>
+      <span>${esc(x.name)}<small>${total?done+' / '+total+(done===total?' ✓':''):'Sem tarefas'}</small></span>
+    </button>`;
+  }).join('');
+  const frequencies=['daily','weekly'];
+  const tabs=frequencies.map(f=>`<button type="button" class="button button-ghost" id="dashboard-activity-toggle-${f}"
+      aria-controls="dashboard-activity-list-${f}" aria-expanded="${!activityVisibility.dashboard[f]}">${f==='daily'?'Diárias':'Semanais'} <small>· ${activityStats(f).percent}% da conta</small></button>`).join('');
+  return `<div class="home-tools">
+    <div class="home-periods">${tabs}</div>
+    <label><input id="home-pending" type="checkbox" ${homePendingOnly?'checked':''}> Só pendentes</label>
+    <button type="button" class="button button-ghost" id="account-show-routine">Ver progresso da conta</button>
+  </div>
+  <div class="home-workspace">
+    <div class="home-choices" role="group" aria-label="Selecionar personagem">${choices||'<a class="account-text-link" href="#characters">Cadastrar personagem ↗</a>'}</div>
+    <div class="home-tasks">
+      <div class="home-selected"><h3>${c?esc(c.name):'Atividades da conta'}</h3>${c?homeProgress(progress.get(c.id)):''}</div>
+      ${frequencies.map(f=>homeActivityList(c,f)).join('')}
+      ${next?`<button id="home-next" type="button" class="home-next" data-home-pick="${esc(next.id)}">Próximo com pendências · ${esc(next.name)} →</button>`:''}
+    </div>
+  </div>
+  <div class="plan-toolbar"><button type="button" id="dashboard-open-activities">Acessar Atividades</button><button type="button" id="dashboard-open-catalog">Adicionar do catálogo</button></div>`;
+}
+
+function bindHomeTasks(root){
+  root.querySelectorAll('[data-home-pick]').forEach(button=>{
+    button.onclick=()=>{initialHomeOwner=null;selectInterfaceCharacter(button.dataset.homePick)};
+  });
+  const pending=document.getElementById('home-pending');
+  pending.onchange=()=>{homePendingOnly=pending.checked;renderDashboard()};
+  document.getElementById('account-show-routine').onclick=()=>{
+    document.getElementById('account-routine-title').focus({preventScroll:true});
+    document.getElementById('account-routine-overview').scrollIntoView({block:'start'});
+  };
+  for(const f of ['daily','weekly']){
+    document.getElementById('dashboard-activity-toggle-'+f).onclick=()=>{
+      if(homeFrequency===f&&!activityVisibility.dashboard[f])return;
+      homeFrequency=f;
+      activityVisibility.dashboard={daily:f!=='daily',weekly:f!=='weekly'};
+      renderDashboard();
+    };
+  }
 }
 // These regions are replaced on updates. Restore the same logical control so
 // keyboard users can continue through the checklist after changing an item.
@@ -35,13 +114,23 @@ function restoreDashboardFocus(target){
 }
 function renderDashboard(){
  var root=document.getElementById('activities-summary');if(!root)return;
- var focus=rememberDashboardFocus(),c=interfaceCharacter();renderCharacterDashboard();
+ var focus=rememberDashboardFocus(),c=homeCharacter();renderCharacterDashboard();
  var legacy=document.getElementById('progress-summary');if(legacy){legacy.hidden=true;legacy.innerHTML=""}
+ const pickerScroll=root.querySelector?.('.home-choices')?.scrollTop||0;
+ rememberSectionExpansion('home-tasks',root);
  root.innerHTML=dashboardActivityHtml(c);
- var activities=document.getElementById('dashboard-open-activities');if(activities)activities.onclick=function(){activityFilters.character=c?.id||'';showActivities();renderActivities()};
+ restoreSectionExpansion('home-tasks',root);
+ const picker=root.querySelector?.('.home-choices');
+ if(picker){
+   picker.scrollTop=pickerScroll;
+   const active=picker.querySelector('[aria-pressed=true]');
+   if(active && (active.offsetTop<picker.scrollTop || active.offsetTop+active.offsetHeight>picker.scrollTop+picker.clientHeight))
+     picker.scrollTop=active.offsetTop;
+ }
+ var activities=document.getElementById('dashboard-open-activities');if(activities)activities.onclick=function(){activityFilters.character=c?.id||'';activityMatrixView.owner=c?.id||null;activityMatrixView.mode=homeFrequency;showActivities();renderActivities()};
  var catalog=document.getElementById('dashboard-open-catalog');if(catalog)catalog.onclick=()=>openCatalog(c?.id||'');
  bindActivityProgress(root);
- bindActivityVisibility('dashboard');root.querySelectorAll('[data-dashboard-activity]').forEach(function(input){input.onchange=function(){activityMutation(function(){toggleActivity(input.dataset.dashboardActivity,input.checked)})}});restoreDashboardFocus(focus);
+ bindHomeTasks(root);root.querySelectorAll('[data-dashboard-activity]').forEach(function(input){input.onchange=function(){activityMutation(function(){toggleActivity(input.dataset.dashboardActivity,input.checked)})}});restoreDashboardFocus(focus);
 }
 A2.extensions.register("dashboard","renderApp",function(dashboardPreviousRender){return function(){var focus=rememberDashboardFocus();rememberSectionExpansion('character-dashboard',document.getElementById('character-summary'));if(AION_STATE.data&&syncActiveCharacter())saveState();dashboardPreviousRender();renderDashboard();restoreDashboardFocus(focus)};});
 A2.lifecycle.register("dashboard",renderDashboard);

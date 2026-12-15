@@ -30,6 +30,7 @@ async function checkOverview(page) {
     renderApp();
   });
   const stored = await page.evaluate(() => JSON.stringify(AION_STATE.data));
+  await page.locator('#account-checklists > summary').click();
   await page.getByRole('button', {name: 'Ver progresso da conta'}).focus();
   await page.keyboard.press('Enter');
   assert.equal(await page.locator(':focus').getAttribute('id'), 'account-routine-title');
@@ -49,9 +50,9 @@ async function checkOverview(page) {
   assert.match(await panel.innerText(), /Todas as atividades deste ciclo foram concluídas/);
   assert.equal(await page.evaluate(() => JSON.stringify(AION_STATE.data)), stored);
 
-  await page.locator('#account-character').selectOption('Vega');
+  await page.locator('#home-pick-Vega').click();
   assert.equal(await weekly.getAttribute('aria-pressed'), 'true');
-  await page.locator('#account-open-checklists').click();
+  await page.locator('#dashboard-activity-list-daily .home-category').filter({hasText:/Pesadelo/}).locator('summary').click();
   await page.locator('#activities-summary').getByRole('checkbox', {name: /Pesadelo/}).check();
   await daily.click();
   assert.equal(await pending.isChecked(), true);

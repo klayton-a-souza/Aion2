@@ -9,7 +9,7 @@ const html=fs.readFileSync('index.html','utf8');for(const m of html.matchAll(/<s
 ctx.showToast=function(){};ctx.showPage=function(){};
 runArchitectureScript(`
 loadState();renderApp();if(!document.getElementById('account-dashboard').innerHTML.includes('Principal não definido'))throw Error('Estado vazio');var names=['L0rdFuria','Warri0rLord','LadyFuria'];names.forEach(function(name,i){AION_STATE.data.characters.push({id:makeId(),name:name,className:'Classe',ilevel:100+i,type:i===0?'main':'alt',server:'',faction:'',ilevelUpdatedAt:null})});var lord=AION_STATE.data.characters[0],warrior=AION_STATE.data.characters[1],lady=AION_STATE.data.characters[2];renderApp();
-document.getElementById('account-character').value=lady.id;document.getElementById('account-character').onchange({target:document.getElementById('account-character')});if(interfaceCharacter().id!==lady.id||lord.type!=='main')throw Error('Principal alterado');saveState();loadState();if(interfaceCharacter().id!==lady.id)throw Error('Seleção perdida');lord=AION_STATE.data.characters[0];warrior=AION_STATE.data.characters[1];lady=AION_STATE.data.characters[2];
+selectInterfaceCharacter(lady.id);if(interfaceCharacter().id!==lady.id||lord.type!=='main')throw Error('Principal alterado');saveState();loadState();if(interfaceCharacter().id!==lady.id)throw Error('Seleção perdida');lord=AION_STATE.data.characters[0];warrior=AION_STATE.data.characters[1];lady=AION_STATE.data.characters[2];
 function filledPlan(c,title){var p=createPlan(title,'Descrição do plano','character',c.id);p.stages=[{id:makeId(),title:'Etapa 1',description:'Descrição da primeira etapa',position:0,objectives:[{id:makeId(),description:'Objetivo 1',details:'Detalhes do primeiro',done:false,completedAt:null,position:0},{id:makeId(),description:'Objetivo 2',details:'Detalhes do segundo',done:false,completedAt:null,position:1}]},{id:makeId(),title:'Etapa 2',description:'Descrição da segunda etapa',position:1,objectives:[{id:makeId(),description:'Objetivo 3',details:'',done:false,completedAt:null,position:0}]}];setPlanStatus(p,'active');return p}
 var p1=filledPlan(lord,'Plano Lord'),p2=filledPlan(warrior,'Plano Warrior'),account=createPlan('Plano Conta','');setPlanStatus(account,'active');var duplicate=createPlan('Outro Lord','','character',lord.id),blocked=false;try{setPlanStatus(duplicate,'active')}catch(e){blocked=true}if(!blocked)throw Error('Segundo ativo');
 var p1Snapshot=JSON.stringify(p1);blocked=false;try{transferPlan(p2,'character',lord.id)}catch(e){blocked=true}if(!blocked||p2.characterId!==warrior.id||JSON.stringify(p1)!==p1Snapshot)throw Error('Transferência conflitante');
@@ -40,7 +40,14 @@ if(/Histórico dos ciclos/i.test(document.getElementById('activities-page').inne
 if(!document.getElementById('activities-page').innerHTML.includes('data-activity-check'))throw Error('Checklists removidos');
 var preservedHistory=JSON.stringify(AION_STATE.data.activityHistory);renderActivities();
 if(JSON.stringify(AION_STATE.data.activityHistory)!==preservedHistory||JSON.stringify(backupPayload().data.activityHistory)!==preservedHistory)throw Error('Histórico armazenado/backup alterado');
-['dashboard','management'].forEach(function(context){
+['weekly','daily'].forEach(function(f){
+  var other=f==='daily'?'weekly':'daily';
+  document.getElementById('dashboard-activity-toggle-'+f).onclick();
+  renderApp();
+  var html=document.getElementById('activities-summary').innerHTML;
+  if(!html.includes('id="dashboard-activity-list-'+other+'" hidden')||!html.includes('id="dashboard-activity-list-'+f+'">'))throw Error('Alternância da frequência no início');
+});
+['management'].forEach(function(context){
   var region=context==='dashboard'?'activities-summary':'activities-page';
   ['daily','weekly'].forEach(function(f){
     var id=context+'-activity-toggle-'+f,other=f==='daily'?'weekly':'daily';

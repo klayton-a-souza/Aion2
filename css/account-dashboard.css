@@ -48,15 +48,13 @@
 .account-actions li p{margin:0;font-size:.8rem;color:var(--muted)}
 .account-actions li .button{flex-shrink:0}
 .account-events>p:not(.eyebrow),.account-empty{color:var(--muted);font-size:.875rem;line-height:1.6}
-.account-context{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-top:4px;font-size:.85rem;color:var(--muted)}
-.account-context select{min-width:0;max-width:100%;min-height:44px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;font:inherit;padding:10px}
 .account-checklists{margin-top:24px;border-top:1px solid var(--border);padding-top:12px}
 .account-checklists>summary{min-height:48px;padding:12px 4px;color:var(--accent-2);cursor:pointer}
 .account-checklists[open]>summary{margin-bottom:16px}
 #account-dashboard :is(a,button,select):focus-visible,.account-checklists>summary:focus-visible{outline:2px solid var(--accent-2);outline-offset:4px}
 #dashboard-page #account-dashboard .button{min-height:44px;max-width:100%;white-space:normal}
 @media(max-width:1200px){.account-bottom-grid{grid-template-columns:minmax(0,1fr)}.account-totals{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:600px){#account-dashboard{gap:24px}.account-summary,.account-character,.account-panel{padding:20px}.account-metrics,.account-recommendations{grid-template-columns:minmax(0,1fr)}.account-metrics{gap:18px}.account-actions li{align-items:flex-start;flex-direction:column;gap:12px}.account-actions li .button{width:100%}.account-context{align-items:stretch;flex-direction:column}.account-character footer{align-items:stretch;flex-direction:column}.account-character footer .button{text-align:center}.account-totals{gap:20px 12px}.account-totals dd{font-size:1.05rem}.account-summary-heading{gap:8px}}
+@media(max-width:600px){#account-dashboard{gap:24px}.account-summary,.account-character,.account-panel{padding:20px}.account-metrics,.account-recommendations{grid-template-columns:minmax(0,1fr)}.account-metrics{gap:18px}.account-actions li{align-items:flex-start;flex-direction:column;gap:12px}.account-actions li .button{width:100%}.account-character footer{align-items:stretch;flex-direction:column}.account-character footer .button{text-align:center}.account-totals{gap:20px 12px}.account-totals dd{font-size:1.05rem}.account-summary-heading{gap:8px}}
 @media(prefers-reduced-motion:reduce){#account-dashboard *{scroll-behavior:auto;transition:none;animation:none}}
 .visually-hidden{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 

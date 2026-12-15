@@ -1,0 +1,69 @@
+.routine-demo main{gap:18px}
+.routine-demo .title{margin-top:6px}
+.routine-demo .filters label{margin-left:14px;font-size:14px;cursor:pointer}
+.routine-demo .filters input{width:17px;height:17px;vertical-align:middle}
+.routine-demo .panel{border-top-color:#94774e}
+.tasks,.report{padding:22px 26px}
+.tasks{background:linear-gradient(110deg,#17293d,#101c2b 75%)}
+.routine-demo .tasks button,.routine-demo .filters button,.routine-demo .totals button{min-height:44px}
+.by-char,.summary-grid{display:grid;grid-template-columns:1.1fr 1fr;gap:28px}
+.pickers{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pickers button,.totals button{display:flex;align-items:center;gap:12px;text-align:left;border:1px solid var(--line);padding:8px 14px;border-radius:4px;background:#09132066}
+.pickers small,.report small:not(strong small){display:block}
+.pickers button[aria-pressed=true],.totals button[aria-pressed=true]{border-color:var(--accent);background:#d9ac6312}
+.pickers button:hover,.mark:hover,.totals button:hover{background:var(--raised)}
+.worklist{border-left:1px solid var(--line);padding-left:26px}
+.worklist h2,.report h2{font-size:23px}
+.worklist .row{padding:4px 0 12px}
+.worklist .link{margin-top:12px}
+.mark{display:flex;align-items:center;justify-content:flex-start;gap:12px;padding:8px;text-align:left;border-radius:4px}
+.mark span{display:grid;place-items:center;width:23px;height:23px;flex:none;border:1px solid #72849a;border-radius:4px;background:#0d1928;font-weight:bold}
+.mark[aria-pressed=true]{color:#9bcfbf}
+.mark[aria-pressed=true] span{background:#244239;border-color:var(--good);color:var(--good)}
+.worklist .mark{width:100%;border-top:1px solid var(--line);border-radius:0;min-height:52px}
+.matrix .mark{margin:auto;justify-content:center;width:100%}
+.tasks .matrix th:first-child{padding-left:12px}
+.group,.shared,.group>div,.totals,.report li{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.group{padding:12px 0}
+.group+.group{border-top:1px solid var(--line)}
+.group h2{width:180px}
+.group .mark{border:1px solid var(--line);padding-inline:12px}
+.shared{border-top:1px solid var(--line);margin-top:18px;padding-top:12px;gap:22px}
+.summary-grid{margin-top:12px;align-items:center;grid-template-columns:.9fr 1.25fr}
+.totals button{flex:1;padding:20px 12px}
+.totals .ring{--accent:#85cfef}
+.report ul{padding:0;margin:6px 0 0;list-style:none}
+.report li{justify-content:space-between;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
+.report li b{font-weight:500}
+.report .progress{font-size:13px}
+.routine-demo .main-label{color:var(--accent);font-size:11px;letter-spacing:.4px}
+.routine-demo .roster td,.routine-demo .roster th{padding:8px 14px}
+@media(min-width:900px){
+  .routine-demo .agenda{display:grid;grid-template-columns:1.25fr 1fr 1fr 1fr;align-items:center;gap:12px}
+  .routine-demo .agenda .event{padding:8px 12px;border:0;border-left:1px solid var(--line);flex-wrap:wrap}
+}
+@media(max-width:1000px){
+  .by-char,.summary-grid{grid-template-columns:minmax(0,1fr);gap:16px}
+  .worklist{border-left:0;padding-left:0}
+  .totals button{padding:10px}
+  .pickers{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .pickers button{padding:6px;gap:6px;font-size:14px}
+}
+@media(max-width:760px){
+  .tasks,.report{padding:14px}
+  .routine-demo .filters label{margin-left:2px}
+  .pickers{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pickers button{font-size:13px;overflow-wrap:anywhere}
+  .pickers .avatar{width:27px;height:27px}
+  .pickers small{font-size:12px}
+  .shared,.group,.group>div{gap:6px}
+  .shared{align-items:flex-start;flex-direction:column}
+  .group .mark{padding:6px;font-size:13px;gap:5px}
+  .totals{gap:6px}
+  .totals button{padding:8px 5px;gap:6px}
+  .totals small{font-size:11px}
+  .routine-demo .roster th:first-child button{flex-wrap:wrap}
+  .routine-demo .roster .avatar{display:none}
+  .tasks .matrix th:first-child{max-width:108px;white-space:normal;overflow-wrap:anywhere}
+  .routine-demo .report .progress .bar{width:45px;min-width:0}
+}

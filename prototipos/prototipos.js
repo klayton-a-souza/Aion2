@@ -32,6 +32,7 @@ const decimal = n=>n==null?'—':n.toLocaleString('pt-BR',{minimumFractionDigits
 const bar = pct=>`<span class="bar"><i style="width:${pct}%"></i></span>`;
 let theme=document.body.dataset.theme, page=0, selected=0, period=0, owner=-1, pending=false, sort='', direction=-1, search='';
 const app=document.getElementById('app');
+const demo=window.routineDemo;
 function stats(f,id=-1){
   const keys=routines[f].flatMap((row,r)=>row.slice(1).filter(x=>id<0||id===x).map(x=>[f,r,x].join('-')));
   const total=keys.length, count=keys.filter(k=>done.has(k)).length;
@@ -68,11 +69,12 @@ function table(modern){
   if(sort)list.sort((a,b)=>a[sort]==null||b[sort]==null ? Number(a[sort]==null)-Number(b[sort]==null) : direction*(a[sort]-b[sort]));
   return `<section class="panel roster"><div class="row"><h2>${modern?'Personagens':'Personagens secundários'} <small>· ${list.length}</small></h2><button class="link" data-page="1">Ver elenco →</button></div>
     <div class="scroll"><table><thead><tr><th>Personagem</th><th>Classe</th>${header('level','iLvl')}${header('cp','CP')}<th>CP ideal</th><th>Diárias</th>${modern?'<th>Semanais</th>':''}</tr></thead>
-    <tbody>${list.map(c=>`<tr><th><button data-char="${c.id}">${avatar(c)}${c.name}${c.id?'':' ✦'}</button></th>
+    <tbody>${list.map(c=>`<tr><th><button data-char="${c.id}">${avatar(c)}${c.name}${c.id?'':demo?'<small class="main-label">Principal</small>':' ✦'}</button></th>
     <td>${c.job}</td><td>${fmt(c.level)}</td><td>${decimal(c.cp)}</td><td>${c.goal||'—'}</td>
     <td>${progress(0,c.id)}</td>${modern?'<td>'+progress(1,c.id)+'</td>':''}</tr>`).join('')}</tbody></table></div></section>`;
 }
 function home(){
+  if(demo)return demo.home();
   const cycles=routine(0)+routine(1);
   if(theme==='modern-dashboard')return `<div class="kpis"><button class="panel metric" data-page="1">${icon(1)}<span><small>Personagens</small><strong>8</strong></span></button>${cycles}<button class="panel metric" data-page="3">${icon(3)}<span><small>Festival de Shugo</small><strong>18:00</strong></span></button></div>${table(true)}${agenda()}`;
   if(theme==='dark-fantasy')return hero(characters[0])+'<div class="fantasyRow"><div class="cycles">'+cycles+'</div>'+agenda()+'</div>'+table(false);
@@ -122,14 +124,14 @@ function filterList(){
 function render(){
   rememberSectionExpansion("cp-assessment",document.getElementById("cp-assessment"));
   document.body.dataset.theme=theme;
-  document.title=themes[theme]+' · '+pages[page];
+  document.title=(demo?'Rotinas da conta':themes[theme])+' · '+pages[page];
   app.innerHTML=`<header><span>PROTÓTIPOS <small>· Dados de exemplo</small></span>
-    <div>${Object.entries(themes).map(([k,n])=>`<button data-theme="${k}" aria-pressed="${theme===k}">${n}</button>`).join('')}</div>
+    <div>${demo?demo.options():Object.entries(themes).map(([k,n])=>`<button data-theme="${k}" aria-pressed="${theme===k}">${n}</button>`).join('')}</div>
     <button data-reset>Reiniciar</button></header>
     <div class="shell"><aside><div class="brand"><svg viewBox="0 0 44 44" aria-hidden="true"><path d="M22 2L40 33 22 26 4 33Z M22 2v24 M14 32l8 9 8-9 M3 17l5 2 M41 17l-5 2"/></svg>AION <b>2</b></div>
     <nav>${pages.map((p,i)=>`<button data-page="${i}" ${i===page?'aria-current="page"':''}>${icon(i)}${p}</button>`).join('')}</nav>
     <button class="profile" data-char="0">${avatar(characters[0])}<span>L0rdFuria<small>Principal</small></span></button></aside>
-    <main><div class="row title"><h1>${pages[page]}</h1>${page===0?'<button class="primary" data-cycle="0">Abrir diárias →</button>':'<button class="link" data-page="0">← Visão geral</button>'}</div>
+    <main><div class="row title"><h1>${page===0&&demo?'Atividades recorrentes':pages[page]}</h1>${page===0?demo?demo.filters():'<button class="primary" data-cycle="0">Abrir diárias →</button>':'<button class="link" data-page="0">← Visão geral</button>'}</div>
     ${[home,detail,activities,agenda][page]()}</main></div>`;
   if(page===1){filterList();mountAnalysis(selected);}
 }
@@ -137,9 +139,10 @@ app.onclick=e=>{
   const button=e.target.closest('button');
   if(!button||button.closest('#cp-assessment,.analysis-actions'))return;
   const d=button.dataset, old=page;
-  const scroll=app.querySelector('.scroll')?.scrollLeft||0;
+  const scrolls=Array.from(app.querySelectorAll('.scroll'),area=>area.scrollLeft);
   if('reset' in d)return location.reload();
   if(d.theme)theme=d.theme;
+  if(demo)demo.handle(d);
   if('page' in d){
     page=+d.page;
     if(page===2&&old!==2){owner=-1;pending=false;}
@@ -152,10 +155,9 @@ app.onclick=e=>{
   if(d.task)done.has(d.task)?done.delete(d.task):done.add(d.task);
   if(d.sort){direction=sort===d.sort?-direction:-1;sort=d.sort;}
   render();
-  if(page!==old||d.theme)window.scrollTo(0,0);
+  if(page!==old||d.theme||d.layout)window.scrollTo(0,0);
   if(page===old){
-    const area=app.querySelector('.scroll');
-    if(area&&!d.theme)area.scrollLeft=scroll;
+    if(!d.theme&&!d.layout)app.querySelectorAll('.scroll').forEach((area,i)=>area.scrollLeft=scrolls[i]||0);
     const key=Object.keys(d)[0];
     const target=app.querySelector((key==='char'?'.choices ':'')+'button[data-'+key+'="'+d[key]+'"]')||app.querySelector('#pending');
     if(key==='char')target?.scrollIntoView({block:'nearest',inline:'nearest'});

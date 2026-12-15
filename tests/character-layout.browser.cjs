@@ -12,6 +12,12 @@ const {seedDashboard}=require('./dashboard-account.fixture.cjs');
     await page.setViewportSize({width,height});
     await page.screenshot({path:path.join(process.env.A2_EVIDENCE_DIR||os.tmpdir(),'character-layout-'+(before?'before-':'after-')+name+'.png')});
     if(!before){
+      const gallery=page.locator('.character-roster-list');
+      assert.equal(await gallery.locator('.roster-attributes').count(),4);
+      assert.equal(await gallery.locator('.roster-crown').count(),1);
+      assert.equal(await gallery.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),width===1440?4:2);
+      assert.equal(await page.locator('#character-detail a[href="#cp-assessment"]').count(),0);
+      assert.equal(await page.locator('#cp-assessment').isVisible(),true);
       const level=await page.locator('.character-detail-card>.ilevel').first().boundingBox(),cp=await page.locator('.character-cp').boundingBox();
       assert(level.y+level.height<=cp.y,'iLvl e CP não devem se sobrepor');
       assert.equal(await page.locator('[data-cp-open]').count(),0);

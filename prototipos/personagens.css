@@ -1,0 +1,79 @@
+/* Comparador local — apenas a lista muda entre propostas. */
+.top-actions[hidden],.sidebar-footer[hidden]{display:none!important}
+.demo-switch{display:flex;gap:4px;padding:4px;border:1px solid var(--border);border-radius:6px;background:#091421}
+.demo-switch button,.demo-tabela thead button{background:none;color:var(--muted);border:0;min-height:44px;padding:0 18px;font:inherit;cursor:pointer}
+.demo-switch button:hover,.demo-tabela thead button:hover{color:var(--accent-2)}
+.demo-switch [aria-pressed=true]{background:var(--surface-2);color:var(--accent-2);box-shadow:inset 0 -2px var(--accent)}
+#characters-page>.section-heading{margin:0 0 12px;align-items:center}
+#characters-page>.section-heading p{margin:0}
+#characters-page>.section-heading p::after{content:" · Demonstração sem salvamento";color:var(--accent-2)}
+.character-roster-layout{display:block}
+#character-list .character-roster-list{contain:none;min-height:0;max-height:none;overflow:visible;padding:0;gap:12px;margin-bottom:22px}
+.character-roster-list p[role=status]{grid-column:1/-1}
+.character-roster-choice{padding:0;position:relative;line-height:1.35;box-shadow:none;overflow-wrap:anywhere}
+.character-roster-choice strong{font-family:var(--display);font-size:1.1rem;font-weight:500}
+.crown{font:1rem Georgia;color:var(--accent);margin-left:6px}
+.identity small{display:block;margin-top:4px;color:var(--muted);font-size:.82rem}
+.portrait{display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse,#243f5a,#08111e 84%)}
+.portrait>img{width:100%;height:100%;object-fit:cover}
+.portrait .avatar{width:100%;height:100%;background:none}
+.portrait .avatar img{width:54%;height:auto}
+.demo-galeria{grid-template-columns:repeat(4,minmax(0,1fr))}
+.demo-galeria .character-roster-choice{display:grid;grid-template-columns:36% 1fr;gap:0 8px;background:linear-gradient(115deg,#203854,#0d1827);border-radius:6px}
+.demo-galeria .portrait{border-radius:5px 0 0 5px;grid-row:1/3;align-self:stretch;min-height:114px;mask-image:linear-gradient(to right,black 68%,transparent)}
+.demo-galeria .portrait>img{object-position:50% 32%}
+.demo-galeria .identity{align-self:end;padding:14px 8px 0 0}
+.attributes{align-self:start;display:flex;align-items:baseline;gap:5px;flex-wrap:wrap;margin:10px 12px 14px 0;padding-top:8px;border-top:1px solid var(--border);font-size:.72rem;color:var(--muted)}
+.attributes b{font-size:.86rem;color:var(--accent-2);margin-right:5px}
+.demo-galeria button[aria-pressed=true],.demo-galeria button:hover{border-color:var(--accent);background:linear-gradient(115deg,#283c55,#243446);box-shadow:inset 0 0 14px #efc57914}
+.demo-galeria button[aria-pressed=true] strong,.demo-retratos button[aria-pressed=true] strong{color:var(--accent-2)}
+#character-list .demo-tabela{display:block;overflow:auto;background:var(--surface);border:1px solid var(--border);border-radius:6px}
+.demo-tabela table{border-collapse:collapse;width:100%;text-align:left;font-size:.88rem;font-variant-numeric:tabular-nums}
+.demo-tabela :is(th,td){padding:0 16px;border-bottom:1px solid var(--border)}
+.demo-tabela thead{background:#1c3148;color:var(--muted)}
+.demo-tabela thead button{padding:0;font-weight:600}
+.demo-tabela td:nth-child(n+3):nth-child(-n+5),.demo-tabela th:nth-child(n+3):nth-child(-n+5){text-align:right}
+.demo-tabela tbody tr{cursor:pointer}
+.demo-tabela tbody tr:hover,.demo-tabela .current{background:var(--accent-tint)}
+.demo-tabela .current th{box-shadow:inset 3px 0 var(--accent)}
+.demo-tabela .character-roster-choice{display:flex;align-items:center;flex-direction:row;gap:10px;text-align:left;min-height:48px;border:none;background:none;box-shadow:none;border-radius:0}
+.demo-tabela .character-roster-choice strong{font:600 .92rem var(--font)}
+.demo-tabela .portrait{width:34px;height:34px;border-radius:50%;flex:none}
+.demo-retratos{grid-template-columns:repeat(8,minmax(0,1fr))}
+.demo-retratos .character-roster-choice{background:none;display:flex;flex-direction:column;justify-content:start;text-align:center;padding:10px 0;border:none;box-shadow:none}
+.demo-retratos .portrait{width:min(88px,90%);aspect-ratio:1;border-radius:50%;border:2px solid var(--border);outline:1px solid var(--border);outline-offset:3px}
+.demo-retratos .character-roster-choice strong{font-size:.98rem}
+.demo-retratos button:is(:hover,[aria-pressed=true]) .portrait{border-color:var(--accent-2);outline-color:var(--accent);box-shadow:0 0 25px #ffc36a35}
+.demo-retratos button[aria-pressed=true]::after{content:"";width:9px;height:9px;background:var(--accent);transform:rotate(45deg)}
+@media(max-width:1100px){
+ .demo-galeria{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .demo-retratos{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(max-width:760px){
+ .topbar{flex-wrap:wrap}
+ #characters-page>.section-heading{display:grid;grid-template-columns:1fr auto;gap:8px}
+ #characters-page>.section-heading p{font-size:.78rem}
+ #characters-page>.section-heading p::after{content:"Dados temporários";display:block}
+ #add-character{padding:8px;font-size:.83rem}
+ #roster-tools:not([hidden]){display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:8px}
+ #roster-tools :is(input,select){min-width:0;width:100%;font-size:.86rem;padding:8px}
+ #character-detail{scroll-margin-top:150px}
+ .demo-switch{width:100%}
+ .demo-switch button{flex:1;font-size:.85rem;padding:0 4px}
+ #character-list .character-roster-list{gap:8px}
+ .demo-galeria .character-roster-choice{display:flex;flex-direction:column;align-items:stretch;gap:0;text-align:center}
+ .demo-galeria .portrait{height:86px;min-height:0;mask-image:linear-gradient(black 74%,transparent)}
+ .demo-galeria .portrait>img{object-position:center 34%}
+ .demo-galeria .portrait .avatar img{width:62px}
+ .demo-galeria .identity{align-self:center;padding:0 4px}
+ .demo-galeria .identity strong{font-size:1rem}
+ .attributes{align-self:stretch;justify-content:center;margin:6px 4px 10px}
+ .demo-retratos .character-roster-choice strong{font:600 .74rem var(--font)}
+ .demo-retratos .identity small{font-size:.69rem}
+ .demo-retratos .portrait{width:min(64px,86%)}
+ .demo-tabela table{min-width:600px}
+ .demo-tabela :is(th,td){padding:0 8px}
+ .demo-tabela tr th:first-child{position:sticky;left:0;background:var(--surface);z-index:1;width:150px}
+ .demo-tabela .current th:first-child{background:var(--surface-2)}
+ .demo-tabela .character-roster-choice{gap:6px}
+}

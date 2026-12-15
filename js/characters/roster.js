@@ -38,6 +38,19 @@ function focusRosterAction(action,id){
   var button=Array.from(root.querySelectorAll('[data-action]')).find(function(b){return b.dataset.action===action&&b.dataset.id===id});
   if(button)button.focus({preventScroll:true});
 }
+function rosterCard(c,selectedId){
+  const src=characterPortraitSource(c);
+  const portrait=src ? '<img src="'+esc(src)+'" alt="">' : characterClassIcon(c);
+  const crown=c.type==='main' ? '<span class="roster-crown" role="img" aria-label="Principal">♛</span>' : '';
+  const cp=c.combatPower==null?'—':formatCombatPower(c.combatPower);
+  return `<button class="character-roster-choice" type="button" data-roster-character="${esc(c.id)}"
+      aria-controls="character-detail" aria-pressed="${c.id===selectedId}">
+    <span class="roster-portrait" aria-hidden="true">${portrait}</span>
+    <span class="character-roster-name"><strong>${esc(c.name)}${crown}</strong><small>${esc(c.className)}</small></span>
+    <span class="roster-attributes"><span>iLvl <b>${c.ilevel.toLocaleString('pt-BR')}</b></span><span>CP <b>${cp}</b></span></span>
+  </button>`;
+}
+
 function renderCharacterRoster(characters){
   var root=document.getElementById('character-list'),focused=document.activeElement,target=null;
   if(!root)return;
@@ -59,24 +72,30 @@ function renderCharacterRoster(characters){
   const term = normalize(search?.value?.trim() || '');
   const visible = characters.filter(c => normalize(c.name+' '+c.className).includes(term));
   if (sort?.value === 'name') visible.sort((a,b) => a.name.localeCompare(b.name,'pt-BR'));
-  else if (sort?.value) visible.sort((a,b) => (b[sort.value] ?? -1) - (a[sort.value] ?? -1));
+  else if (sort?.value) {
+    const ascending=sort.value.startsWith('low-');
+    const key=ascending ? (sort.value==='low-cp'?'combatPower':'ilevel') : sort.value;
+    visible.sort((a,b)=>{
+      if(a[key]==null||b[key]==null)return Number(a[key]==null)-Number(b[key]==null);
+      return ascending?a[key]-b[key]:b[key]-a[key];
+    });
+  }
   if (search && sort) search.oninput = sort.onchange = () => renderRosterPanel(characters);
-  const daily = typeof individualProgress === 'function' ? individualProgress('daily') : new Map();
-  function dailyLabel(c) {
-    const stats = daily.get(c.id);
-    if (!stats) return '';
-    const pending = stats.total - stats.done;
-    return '<small>' + (!stats.total ? 'Sem diárias' : pending ? pending + (pending === 1 ? ' diária pendente' : ' diárias pendentes') : 'Diárias concluídas') + '</small>';
-  }
-  root.innerHTML='<div class="character-roster-layout"><nav class="character-roster-list" aria-label="Selecionar personagem para consultar a ficha">'+(visible.length ? '' : '<p role="status">Nenhum resultado. A ficha atual continua aberta.</p>')+visible.map(function(c){return '<button class="character-roster-choice" type="button" data-roster-character="'+esc(c.id)+'" aria-controls="character-detail" aria-pressed="'+(c.id===selected.id)+'">'+characterClassIcon(c)+'<span class="character-roster-name"><strong>'+esc(c.name)+'</strong><small>'+esc(c.className)+'</small>'+dailyLabel(c)+(c.type==='main'?'<span class="main-badge">Principal</span>':'')+'</span></button>'}).join('')+'</nav><div id="character-detail" role="region" aria-labelledby="character-detail-title">'+card(selected)+'</div></div>';
+  const cards=visible.map(c=>rosterCard(c,selected.id)).join('');
+  root.innerHTML=`<nav class="character-roster-list" aria-label="Selecionar personagem para consultar a ficha">
+      ${cards||'<p role="status">Nenhum resultado. A ficha atual continua aberta.</p>'}
+    </nav>
+    <div id="character-detail" role="region" aria-labelledby="character-detail-title">${card(selected)}</div>`;
   if(typeof restoreSectionExpansion==='function')restoreSectionExpansion('characters',root);
-  root.querySelectorAll('[data-roster-character]').forEach(function(button){button.onclick=function(){rosterSelectedCharacterId=button.dataset.rosterCharacter;if(typeof cpSelectedCharacterId!=='undefined')cpSelectedCharacterId=rosterSelectedCharacterId;renderApp()}});
-  if (root.querySelector) {
-    const list = root.querySelector('.character-roster-list');
-    const current = list?.querySelector('[aria-pressed=true]');
-    if (current && list.scrollHeight > list.clientHeight) list.scrollTop = current.offsetTop - (list.clientHeight - current.offsetHeight)/2;
-  }
-  if(root.insertAdjacentHTML){var detail=document.getElementById('character-detail');detail.querySelector('.character-detail-actions').insertAdjacentHTML('beforeend','<a class="button button-ghost character-analysis-link" href="#cp-assessment">Ir para análise de CP</a>');detail.querySelector('.character-analysis-link').onclick=function(e){e.preventDefault();var title=document.getElementById('cp-assessment-title');title.focus();title.scrollIntoView({block:'start'})}}
+  root.querySelectorAll('[data-roster-character]').forEach(button=>{
+    button.onclick=()=>{
+      rosterSelectedCharacterId=button.dataset.rosterCharacter;
+      if(typeof cpSelectedCharacterId!=='undefined')cpSelectedCharacterId=rosterSelectedCharacterId;
+      renderApp();
+      const detail=document.getElementById('character-detail');
+      if(detail.getBoundingClientRect().top>window.innerHeight-100)detail.scrollIntoView({block:'start'});
+    };
+  });
   if(target){
     var buttons=Array.from(root.querySelectorAll('[data-roster-character],[data-action]'));
     var replacement=buttons.find(function(b){return target.character?b.dataset.rosterCharacter===target.character:b.dataset.action===target.action&&b.dataset.id===target.id});

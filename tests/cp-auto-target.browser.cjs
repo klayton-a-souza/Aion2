@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),path=require('node:path'),os=require(
   const page=await browser.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});await page.emulateMedia({reducedMotion:'reduce'});
   await page.goto('file:///'+path.resolve('index.html').replaceAll('\\','/')+'#characters');await seedDashboard(page);await page.evaluate(()=>navigateTo('characters'));
   await page.locator('[data-action=edit]').click();await page.locator('#character-ilevel').fill('2006');await page.locator('#character-cp').fill('98,30');await page.locator('#character-form button[type=submit]').click();
-  assert.equal(await page.locator('.cp-panel-toggle[aria-expanded=false]').count(),3);await expand(page);
+  assert.equal(await page.locator('.cp-panel-toggle[aria-expanded=false]').count(),4);await expand(page);
   assert.equal(await page.locator('#cp-desired-target').textContent(),'110');assert.match(await page.locator('[data-analysis-panel="0"]').innerText(),/Faltam 11,70 para o ideal/);
   assert.equal(await page.evaluate(()=>compareCombatPower(cpSelectedCharacter(),AION_STATE.data.cpAssessment).reference.medianCP),92);
   const records=await page.evaluate(()=>JSON.stringify({characters:AION_STATE.data.characters,plans:AION_STATE.data.plans}));
@@ -14,7 +14,7 @@ const assert=require('node:assert/strict'),path=require('node:path'),os=require(
   await page.locator('[data-action=edit]').click();await page.locator('#character-ilevel').fill('2006');await page.locator('#character-form button[type=submit]').click();
   await page.locator('[data-expansion-id=cp-references]>summary').click();await page.locator('#cp-settings').click();await page.locator('#cp-upper').fill('120');await page.locator('#cp-dialog button[type=submit]').click();assert.equal(await page.locator('#cp-desired-target').textContent(),'110');
   await page.locator('#cp-settings').click();await page.locator('#cp-upper').fill('110');await page.locator('#cp-dialog button[type=submit]').click();await page.locator('[data-expansion-id=cp-references]>summary').click();
-  await page.reload();assert.equal(await page.locator('.cp-panel-toggle[aria-expanded=false]').count(),3);await expand(page);assert.equal(await page.locator('#cp-desired-target').textContent(),'110');
+  await page.reload();assert.equal(await page.locator('.cp-panel-toggle[aria-expanded=false]').count(),4);await expand(page);assert.equal(await page.locator('#cp-desired-target').textContent(),'110');
   assert(await page.evaluate(()=>{const before=JSON.stringify({characters:AION_STATE.data.characters,plans:AION_STATE.data.plans}),b=backupPayload();restoreBackup(b);return cpDesiredTarget(cpSelectedCharacter()).target===110&&before===JSON.stringify({characters:AION_STATE.data.characters,plans:AION_STATE.data.plans})}));
   assert.equal(await page.locator('[data-expansion-id=cp-plan-target]').count(),0);
   const panel=page.locator('[data-analysis-panel="0"]');

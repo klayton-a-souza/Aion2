@@ -18,7 +18,7 @@ function setupCPAnalysisPanels(root,c){
     header.className='cp-panel-heading';content.id=id;content.className='cp-panel-content';panel.dataset.analysisPanel=index;
     header.appendChild(title);while(panel.firstChild)content.appendChild(panel.firstChild);
     button.type='button';button.className='button button-ghost cp-panel-toggle';button.setAttribute('aria-controls',id);
-    function update(){var open=cpAnalysisExpansion[key]===undefined?index===0:cpAnalysisExpansion[key]===true;content.hidden=!open;button.setAttribute('aria-expanded',String(open));button.textContent=open?'Ocultar':'Expandir';button.setAttribute('aria-label',(open?'Ocultar ':'Expandir ')+title.textContent)}
+    function update(){var open=cpAnalysisExpansion[key]===true;content.hidden=!open;button.setAttribute('aria-expanded',String(open));button.textContent=open?'Ocultar':'Expandir';button.setAttribute('aria-label',(open?'Ocultar ':'Expandir ')+title.textContent)}
     button.onclick=function(){cpAnalysisExpansion[key]=button.getAttribute('aria-expanded')!=='true';update()};
     update();
     header.appendChild(button);

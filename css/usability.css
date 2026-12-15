@@ -17,10 +17,6 @@
   .topbar .top-actions{display:flex;gap:8px;width:100%}
   .topbar .top-actions .button{flex:1;min-height:44px;padding:10px 8px;font-size:.8rem;white-space:normal}
   .sidebar.is-collapsed{padding:10px 20px}
-  .character-roster-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-  .character-roster-choice{min-height:64px;padding:10px 8px;gap:8px}
-  .character-roster-name strong{font-size:.85rem}
-  .character-roster-choice .avatar{width:30px;height:30px;flex-shrink:0}
   #account-dashboard .account-summary{padding:18px}
   #account-dashboard .account-main{padding:20px}
 }
@@ -28,7 +24,6 @@
 /* Focused improvements from the ten-pass usability review. */
 .activity-row-tools button{min-width:44px;min-height:44px}
 [aria-invalid="true"]{border-color:var(--danger)!important;outline:1px solid var(--danger)}
-.character-analysis-link{margin-left:auto;min-height:44px;text-align:center}
 #cp-assessment-title{scroll-margin-top:24px}
 .toast-region.modal-active{top:12px;bottom:auto;z-index:6;pointer-events:none;max-height:20dvh;overflow:hidden}
 .events-source p{overflow-wrap:anywhere}

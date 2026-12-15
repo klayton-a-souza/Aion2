@@ -4,16 +4,32 @@
 
 /* Roster selection and detail are independent from the active dashboard character. */
 #character-list{display:block}
-.character-roster-layout{display:grid;grid-template-columns:minmax(180px,220px) minmax(0,1fr);gap:24px;align-items:start}
-.character-roster-list{display:grid;grid-auto-rows:max-content;gap:10px;min-width:0;padding:4px}
-.character-roster-choice{display:flex;align-items:center;gap:12px;min-width:0;width:100%;min-height:72px;text-align:left;font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 12px;cursor:pointer}
-.character-roster-choice[aria-pressed=true]{border-color:var(--accent);background:var(--surface-2);box-shadow:inset 3px 0 var(--accent)}
-.character-roster-choice:hover{background:var(--surface-2)}
-.character-roster-name{min-width:0;overflow-wrap:anywhere}
-.character-roster-name strong,.character-roster-name small{display:block}
-.character-roster-name strong{font-size:.95rem;font-weight:600}
-.character-roster-name small{font-size:.8rem;color:var(--muted);margin-top:3px}
-.character-roster-name .main-badge{display:inline-block;margin:6px 0 0}
+.character-roster-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:22px}
+.character-roster-list [role=status]{grid-column:1/-1}
+.character-roster-choice{
+  display:grid;grid-template-columns:36% minmax(0,1fr);gap:0 8px;align-items:center;
+  min-width:0;padding:0;text-align:left;cursor:pointer;font:inherit;line-height:1.35;
+  overflow-wrap:anywhere;color:var(--text);border:1px solid var(--border);
+  background:linear-gradient(115deg,#203854,#0d1827);
+}
+.roster-portrait{
+  display:grid;place-items:center;position:relative;grid-row:1/3;align-self:stretch;
+  min-height:114px;overflow:hidden;border-radius:var(--radius) 0 0 var(--radius);
+  background:radial-gradient(ellipse,#243f5a,#08111e 84%);
+  mask-image:linear-gradient(to right,black 68%,transparent);
+}
+.roster-portrait>img{position:absolute;width:100%;height:100%;object-fit:cover;object-position:50% 32%}
+.roster-portrait .avatar{width:100%;height:100%;background:none}
+.roster-portrait .avatar img{width:54%;height:auto;max-height:70px;object-fit:contain}
+.character-roster-name{align-self:end;padding:14px 8px 0 0}
+.character-roster-name strong{font:500 1.1rem var(--display)}
+.character-roster-name small{display:block;color:var(--muted);font-size:.82rem;margin-top:4px}
+.roster-crown{font:1rem Georgia;color:var(--accent);margin-left:6px}
+.roster-attributes{
+  display:flex;flex-wrap:wrap;align-self:start;gap:4px 10px;margin:10px 12px 14px 0;
+  padding-top:8px;border-top:1px solid var(--border);font-size:.72rem;color:var(--muted);
+}
+.roster-attributes b{font-size:.86rem;color:var(--accent-2)}
 .character-class-icon{width:36px;height:36px;border-radius:10px;flex:0 0 36px;background:var(--surface-2);color:var(--accent-2)}
 .character-class-icon img{display:block;width:24px;height:24px}
 #character-detail{min-width:0}
@@ -28,8 +44,8 @@
 .character-detail-card .character-title {min-width:0;overflow-wrap:anywhere}
 .character-detail-card .character-card-top {min-width:0}
 .character-detail-card .character-class-icon {flex-shrink:0}
-@media(min-width:761px){
-  .character-roster-list {align-self:stretch;contain:size;min-height:265px}
+@media(max-width:1100px){
+  .character-roster-list{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 .character-detail-card>.character-card-top{grid-area:identity}
 .character-detail-card .character-title h3{font-size:1.4rem}
@@ -80,16 +96,19 @@
   .character-detail-card .character-title h3 {overflow-wrap:anywhere}
 }
 @media(max-width:760px){
-  .character-roster-layout{grid-template-columns:minmax(0,1fr);gap:20px}
-  .character-roster-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-  .character-roster-choice{padding:12px 10px;gap:8px}
-
+  .character-roster-list{gap:8px}
+  .character-roster-choice{display:flex;flex-direction:column;align-items:stretch;text-align:center}
+  .roster-portrait{height:86px;min-height:0;border-radius:var(--radius) var(--radius) 0 0;mask-image:linear-gradient(black 74%,transparent)}
+  .roster-portrait>img{object-position:center 34%}
+  .roster-portrait .avatar img{width:62px}
+  .character-roster-name{align-self:stretch;padding:0 4px}
+  .character-roster-name strong{font-size:1rem}
+  .roster-attributes{align-self:stretch;justify-content:center;margin:6px 4px 10px}
   .character-detail-card>.ilevel strong{font-size:2rem}
 }
 @media(max-width:420px){
-  .character-roster-list{grid-template-columns:minmax(0,1fr)}
   .character-detail-meta{grid-template-columns:80px minmax(0,1fr);gap:10px}
-  .character-detail-actions .card-menu,.character-detail-actions .character-analysis-link{width:100%}
+  .character-detail-actions .card-menu{width:100%}
   .character-detail-actions .card-menu button{flex:1}
   .character-resources{flex-basis:100%}
 }
@@ -111,7 +130,7 @@
 .roster-tools:not([hidden]) { display:flex; flex-wrap:wrap; gap:12px; margin-bottom:16px; }
 .roster-tools label { display:grid; flex:1 1 12rem; min-width:0; gap:6px; color:var(--muted); }
 .roster-tools :is(input,select) { min-width:0; min-height:44px; padding:10px; background:var(--surface); border:1px solid var(--border); border-radius:10px; color:var(--text); font:inherit; }
-.character-roster-list { position:relative; max-height:70vh; overflow-y:auto; align-content:start; }
-@media (max-width: 760px) {
-  .character-roster-list { max-height: min(42vh, 16rem); }
+@media(max-width:480px){
+  .roster-tools:not([hidden]){display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:8px}
+  .roster-tools :is(input,select){width:100%;padding:8px;font-size:.86rem}
 }

@@ -30,7 +30,35 @@ function prepareState(data){
   var cycleKeys=new Set();function validateCycle(c,f){if(c===null)return;if(typeof c.id!=="string"||c.id.indexOf(c.frequency+"|")!==0||cycleKeys.has(c.id)||["daily","weekly"].indexOf(c.frequency)<0||f&&f!==c.frequency||!stamp(c.openedAt)||!Array.isArray(c.items))throw new Error("Registro de ciclo inválido.");cycleKeys.add(c.id);var parts=c.id.split("|"),weekly=c.frequency==="weekly",time=parts[2],period=parts[weekly?4:3];if(parts.length!==(weekly?5:4)||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(period)||!Number.isFinite(Date.parse(period))||new Date(period).toISOString().slice(0,10)!==period)throw new Error("Identificação de período inválida.");validateResets({timezone:parts[1],dailyTime:time,weeklyTime:time,weeklyDay:weekly?Number(parts[3]):0});var seen=new Set();c.items.forEach(function(i){if(!i)throw new Error("Registro inválido.");if(i.description===undefined)i.description="";if(i.category===undefined)i.category="";if(i.characterName===undefined)i.characterName="";if(typeof i.description!=="string"||typeof i.category!=="string"||typeof i.characterName!=="string"||i.scope==="account"&&i.characterId!==null)throw new Error("Detalhes históricos inválidos.");if(!text(i.activityId)||seen.has(i.activityId)||!text(i.name)||typeof i.active!=="boolean"||typeof i.done!=="boolean"||!Number.isSafeInteger(i.revision)||i.revision<1||["account","character"].indexOf(i.scope)<0||i.scope==="character"&&!text(i.characterId)||(i.done?!stamp(i.completedAt):i.completedAt!==null))throw new Error("Registro de atividade inválido.");validateTrackedSnapshot(i);seen.add(i.activityId)})}
   validateCycle(next.activityCycles.daily,"daily");validateCycle(next.activityCycles.weekly,"weekly");next.activityHistory.forEach(function(c){if(!c)throw new Error("Histórico inválido.");validateCycle(c)});
   ["daily","weekly"].forEach(function(f){var c=next.activityCycles[f];if(c)c.items.forEach(function(i){var a=next.activities.find(function(x){return x.id===i.activityId});if(!a||a.frequency!==f||a.revision!==i.revision||a.scope!==i.scope||a.characterId!==i.characterId||trackingType(a)!==trackingType(i)||activityGoal(a)!==activityGoal(i))throw new Error("Referência inconsistente no ciclo atual.")})});
+  mergeAscensionTrials(next);
   var chosen=next.characters.find(function(c){return c.id===next.preferences.activeCharacterId})||next.characters.find(function(c){return c.type==="main"})||next.characters[0];next.preferences.activeCharacterId=chosen?chosen.id:null;next.schemaVersion="1.4.0";return next;
+}
+
+function isAscensionTrial(a) {
+  return a.catalogId === 'awakening-trial' ||
+    (!a.catalogId && a.frequency === 'weekly' && /^(rito de ascens[aã]o|prova de despertar \/ ascens[aã]o)$/i.test(a.name.trim()));
+}
+
+function mergeAscensionTrials(data) {
+  const trials = data.activities.filter(isAscensionTrial);
+  if (!trials.length || trials.length === 1 && trials[0].scope === 'account' && trials[0].catalogId) return;
+  const shared = trials.find(a => a.scope === 'account') || trials.find(a => a.active) || trials[0];
+  Object.assign(shared, {catalogId:'awakening-trial', scope:'account', characterId:null,
+    characterName:'', active:trials.some(a => a.active)});
+  const ids = new Set(trials.map(a => a.id));
+  data.activities = data.activities.filter(a => !ids.has(a.id) || a === shared);
+  data.activities.forEach((a, index) => { a.position = index; });
+  for (const cycle of Object.values(data.activityCycles)) {
+    if (!cycle?.items) continue;
+    const items = cycle.items.filter(i => ids.has(i.activityId));
+    if (!items.length) continue;
+    cycle.items = cycle.items.filter(i => !ids.has(i.activityId));
+    if (cycle.frequency !== shared.frequency) continue;
+    const completed = items.find(i => i.done);
+    const value = completed ? activityGoal(shared) : items.reduce((sum, i) =>
+      sum + (trackingType(i) === trackingType(shared) ? i.value || 0 : 0), 0);
+    cycle.items.push(activitySnapshot(shared, {done:!!completed, completedAt:completed?.completedAt, value}));
+  }
 }
 
 

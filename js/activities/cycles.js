@@ -105,6 +105,12 @@ function saveActivity(input, id, now) {
     activity.goal = input.goal ?? old?.goal;
   }
   validateActivityTracking(activity);
+  if (isAscensionTrial(activity)) {
+    if (data.activities.some(a => a.id !== activity.id && isAscensionTrial(a))) {
+      throw Error('O Rito de Ascensão já está cadastrado na conta.');
+    }
+    Object.assign(activity, {catalogId:'awakening-trial', scope:'account', characterId:null, characterName:''});
+  }
   if (old && (old.frequency !== activity.frequency || old.scope !== activity.scope ||
       old.characterId !== activity.characterId || trackingType(old) !== type)) activity.revision++;
   if (old) data.activities[data.activities.indexOf(old)] = activity;

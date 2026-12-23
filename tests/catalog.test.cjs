@@ -8,6 +8,16 @@ var custom=saveActivity({name:'Minha atividade',scope:'account',frequency:'daily
 if(ACTIVITIES_CATALOG.length!==28||new Set(ACTIVITIES_CATALOG.map(m=>m.id)).size!==28||CATALOG_RESOURCES.length!==3)throw Error('Contagem catálogo');if(ACTIVITIES_CATALOG.filter(m=>m.frequency==='daily').length!==7||ACTIVITIES_CATALOG.filter(m=>m.frequency==='weekly').length!==21)throw Error('Frequências');
 ACTIVITIES_CATALOG.forEach(m=>{['name','englishName','description','objective','limits','unlock','guidance','kind'].forEach(k=>{if(!m[k])throw Error('Campo ausente '+k)});if(!catalogDetails(m).includes(m.name==='x'?'x':'Dicas importantes'))throw Error('Detalhes');if(m.sources.length!==2)throw Error('Fontes')});
 var selection=ACTIVITIES_CATALOG.map(m=>({modelId:m.id,scope:m.scope,characterId:m.scope==='character'?c1.id:null}));var result=addCatalogSelection(selection,true,now);if(result.added!==28||result.skipped)throw Error('Inclusão');if(JSON.stringify(custom)!==customBefore||!activityDone(custom)||JSON.stringify(AION_STATE.data.plans)!==plansBefore||JSON.stringify(AION_STATE.data.characters)!==charactersBefore)throw Error('Dados anteriores alterados');
+var legacy=cloneData(AION_STATE.data),trial=legacy.activities.find(a=>a.catalogId==='awakening-trial');
+if(trial.scope!=='account')throw Error('Rito deve ser compartilhado');
+Object.assign(trial,{scope:'character',characterId:c1.id,tracking:'count',goal:3});
+var otherTrial={...trial,id:makeId(),characterId:c2.id,position:legacy.activities.length};
+legacy.activities.push(otherTrial);
+var week=legacy.activityCycles.weekly;
+week.items=week.items.filter(i=>i.activityId!==trial.id);
+week.items.push(activitySnapshot(trial,{value:1}),activitySnapshot(otherTrial,{value:2}));
+var migrated=prepareState(legacy),merged=migrated.activities.filter(a=>a.catalogId==='awakening-trial');
+if(merged.length!==1||merged[0].scope!=='account'||!migrated.activityCycles.weekly.items.find(i=>i.activityId===merged[0].id).done||JSON.stringify(prepareState(migrated))!==JSON.stringify(migrated))throw Error('Migração do Rito');
 result=addCatalogSelection(selection,true,now);if(result.added||result.skipped!==28)throw Error('Idempotência');
 result=addCatalogSelection([{modelId:'nightmare',scope:'character',characterId:c2.id}],false,now);if(result.added!==1)throw Error('Segundo personagem');var second=AION_STATE.data.activities.find(a=>a.catalogId==='nightmare'&&a.characterId===c2.id);if(second.active)throw Error('Inativa');
 var duty=AION_STATE.data.activities.find(a=>a.catalogId==='journal-duties');toggleActivity(duty.id,true,now);duty=saveActivity({name:'Meu diário',description:'Minha descrição',scope:'account',frequency:'daily'},duty.id,now);if(duty.catalogId!=='journal-duties'||!activityDone(duty))throw Error('Edição perde metadados/conclusão');duty.active=false;syncActivityCycles(now);if(addCatalogSelection([selection[0]],true,now).added)throw Error('Duplicação inativa');

@@ -13,6 +13,7 @@ notes.push('A frequência do checklist é um lembrete de acompanhamento, não um
 html+=notes.map(function(note){return '<p class="information-observation">'+esc(note)+'</p>'}).join('');return '<div class="catalog-info">'+html+catalogSources(m.sources)+'</div>'}
 function catalogDuplicate(modelId,scope,characterId){return AION_STATE.data.activities.some(function(a){return a.catalogId===modelId&&a.scope===scope&&(scope==='account'||a.characterId===characterId)})}
 function addCatalogSelection(selection,active,now){
+  selection=selection.map(s=>s.modelId==='awakening-trial'?{...s,scope:'account',characterId:null}:s);
   // Validate the entire selection before touching state (also used outside the UI).
   var before=cloneData(AION_STATE.data),added=0,skipped=0;
   try{selection.forEach(function(s){if(!catalogModel(s.modelId)||['account','character'].indexOf(s.scope)<0||s.scope==='character'&&!AION_STATE.data.characters.some(function(c){return c.id===s.characterId}))throw new Error('Selecione um personagem cadastrado para cada modelo individual.')});
@@ -20,6 +21,8 @@ function addCatalogSelection(selection,active,now){
   }catch(e){AION_STATE.data=before;throw e}
 }
 function openCatalog(destination){var r=document.getElementById('activity-dialog'),chars=AION_STATE.data.characters,options='<option value="">Selecione um personagem</option>'+chars.map(function(c){return '<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>'}).join('');r.innerHTML='<form class="modal plan-editor catalog-modal" role="dialog" aria-modal="true" aria-label="Catálogo de atividades"><h2>Catálogo de atividades</h2><p class="catalog-note">'+ACTIVITIES_CATALOG.length+' modelos: '+ACTIVITIES_CATALOG.filter(function(m){return m.frequency==='daily'}).length+' diários e '+ACTIVITIES_CATALOG.filter(function(m){return m.frequency==='weekly'}).length+' semanais. Frequências são sugestões de acompanhamento; recursos acumuláveis e eventos não são obrigações diárias. Os modelos usam seus resets atuais e não alteram horários.</p><div class="plan-toolbar"><button type="button" id="catalog-all">Selecionar todos</button><button type="button" id="catalog-none">Limpar seleção</button></div><label class="checkbox-label"><input type="checkbox" id="catalog-active" checked> Adicionar como atividades ativas</label><div class="catalog-list">'+ACTIVITIES_CATALOG.map(function(m){return '<article class="catalog-item" data-model="'+m.id+'"><label class="catalog-select"><input type="checkbox" class="catalog-picked" value="'+m.id+'">'+esc(m.name)+'</label><details><summary>Informações e orientações</summary>'+catalogDetails(m)+'</details><div class="form-grid"><label>Escopo<select class="catalog-scope"><option value="account"'+(m.scope==='account'?' selected':'')+'>Conta</option><option value="character"'+(m.scope==='character'?' selected':'')+'>Personagem</option></select></label><label>Personagem<select class="catalog-character"'+(m.scope==='account'?' disabled':'')+'>'+options+'</select></label></div></article>'}).join('')+'</div><div class="modal-actions catalog-actions"><p id="catalog-error" class="form-error" role="alert" tabindex="-1" hidden></p><button type="button" class="button button-ghost" id="catalog-cancel">Cancelar</button><button class="button button-primary">Adicionar selecionadas</button></div></form>';r.hidden=false;setupCatalogFilters(r,chars);
+  const trialScope=r.querySelector('[data-model="awakening-trial"] .catalog-scope');
+  if(trialScope)trialScope.disabled=true;
   if(destination!==undefined)configureRoutineCatalog(r,destination);
   r.querySelectorAll('.catalog-item').forEach(function(row){row.querySelector('.catalog-scope').onchange=function(){row.querySelector('.catalog-character').disabled=row.querySelector('.catalog-scope').value==='account'}});document.getElementById('catalog-all').onclick=function(){r.querySelectorAll('.catalog-item').forEach(function(row){if(!row.hidden&&!row.querySelector('.catalog-picked').disabled)row.querySelector('.catalog-picked').checked=true});if(r.updateCatalogStatus)r.updateCatalogStatus()};document.getElementById('catalog-none').onclick=function(){r.querySelectorAll('.catalog-picked').forEach(function(b){b.checked=false});if(r.updateCatalogStatus)r.updateCatalogStatus()};document.getElementById('catalog-cancel').onclick=function(){r.hidden=true};r.querySelector('form').onsubmit=function(e){e.preventDefault();var selected=[];r.querySelectorAll('.catalog-item').forEach(function(row){if(row.querySelector('.catalog-picked').checked)selected.push({modelId:row.dataset.model,scope:row.querySelector('.catalog-scope').value,characterId:row.querySelector('.catalog-character').value})});var error=document.getElementById('catalog-error');error.textContent='';error.hidden=true;if(!selected.length){showCatalogError('Selecione ao menos um modelo.');return}if(selected.some(function(s){return s.scope==='character'&&!chars.some(function(c){return c.id===s.characterId})})){showCatalogError('Escolha o personagem de cada modelo individual selecionado.');return}var existing=selected.filter(function(s){return catalogDuplicate(s.modelId,s.scope,s.characterId)}).length;if(existing===selected.length){showCatalogError('Todos os modelos selecionados já estão cadastrados nesses escopos e personagens (inclusive inativos).');return}var names=selected.map(function(s){var c=chars.find(function(x){return x.id===s.characterId});return catalogModel(s.modelId).name+' — '+(s.scope==='account'?'Conta':c.name)}).join('\n');if(!window.confirm('Adicionar '+(selected.length-existing)+' atividade(s) do catálogo? '+existing+' duplicata(s) serão ignoradas.\n\n'+names))return;if(activityMutation(function(){addCatalogSelection(selected,document.getElementById('catalog-active').checked)}))r.hidden=true;else showCatalogError('Não foi possível adicionar as atividades. Confira o aviso de erro e tente novamente.')};(document.getElementById('catalog-search')||document.getElementById('catalog-all')).focus()
 }
@@ -72,6 +75,12 @@ function configureRoutineCatalog(root, characterId){
   root.querySelector('h2').textContent='Adicionar a '+(owner?owner.name:'conta compartilhada');
   root.querySelector('.catalog-bulk').hidden=true;
   root.querySelectorAll('.catalog-item').forEach(function(row){
+    if(characterId && row.dataset.model==='awakening-trial'){
+      row.querySelector('.catalog-picked').disabled=true;
+      row.querySelector('.catalog-select').append(' · Disponível na conta compartilhada');
+      row.querySelector('.form-grid').hidden=true;
+      return;
+    }
     row.querySelector('.catalog-scope').value=scope;
     row.querySelector('.catalog-character').value=characterId;
     row.querySelector('.form-grid').hidden=true;
@@ -96,6 +105,7 @@ function openRoutineLinks(activity){
     return sameRoutine(activity,item);
   }
   var owners=[{id:null,name:'Conta compartilhada'}].concat(routineOwners().filter(function(owner){return !owner.removed||data.activities.some(function(item){return related(item)&&item.characterId===owner.id})}));
+  if(isAscensionTrial(activity))owners=owners.slice(0,1);
   var existing=data.activities.filter(related);
   var rows=owners.map(function(owner,index){
     var linked=existing.some(function(item){return item.characterId===owner.id});

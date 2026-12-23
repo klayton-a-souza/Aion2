@@ -81,6 +81,9 @@ function activityDialog(activity) {
   field('scope').value = activity?.scope || (activityFilters.character ? 'character' : 'account');
   field('character').value = activity ? activity.characterId || '' : activityFilters.character;
   function updateFields() {
+    const trial = isAscensionTrial({catalogId:activity?.catalogId, name:field('name').value, frequency:field('frequency').value});
+    field('scope').disabled = trial;
+    if (trial) field('scope').value = 'account';
     const type = field('tracking').value;
     const shared = field('scope').value === 'account';
     field('character-field').hidden = field('character').disabled = !activity || shared;
@@ -96,6 +99,7 @@ function activityDialog(activity) {
     note.textContent = newContext ? 'Os vínculos que mudarem de frequência, controle ou responsável começarão o novo registro em zero.' : '';
   }
   region.querySelector('form').onchange = updateFields;
+  field('name').oninput = updateFields;
   updateFields();
   field('name').focus();
   field('cancel').onclick = () => { region.hidden = true; };
